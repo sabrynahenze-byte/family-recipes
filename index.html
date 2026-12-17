@@ -218,12 +218,24 @@
   .x { border: 0; background: none; font-size: 26px; line-height: 1; cursor: pointer; padding: 6px 10px; color: var(--muted); }
   .tabs { display: flex; gap: 6px; margin: 14px 0 16px; }
   .tabs .chip { flex: 1; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .thumb { position: relative; width: 84px; height: 84px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #fff; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb button {
+    position: absolute; top: 3px; right: 3px; width: 26px; height: 26px; border-radius: 50%;
+    border: 0; background: rgba(43,37,32,.75); color: #fff; font-size: 16px; line-height: 26px; padding: 0; cursor: pointer;
+  }
+  .photo-pick { position: relative; display: inline-flex; align-items: center; gap: 8px; }
+  .photo-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+  .cards { display: flex; flex-wrap: wrap; gap: 12px; }
+  .cards a { display: block; width: min(220px, 100%); border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #fff; box-shadow: 0 2px 8px rgba(60,40,20,.08); }
+  .cards img { display: block; width: 100%; height: auto; }
   .thanks { text-align: center; padding: 20px 6px 6px; }
   .thanks h3 { font: 700 1.3rem var(--serif); margin: 0 0 6px; }
 
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
   @media print {
-    .controls, .recipe-actions, .pager, footer, .hint, header.top, .talk, dialog { display: none !important; }
+    .controls, .recipe-actions, .pager, footer, .hint, header.top, .talk, dialog, .cards-block { display: none !important; }
     body { background: #fff; }
     .ingredients input { display: none; }
     .ingredients li { border: 0; }
@@ -309,6 +321,11 @@
       <div data-for="recipe" class="form">
         <label>How you're family <span class="opt">(optional, like "Mallory's cousin")</span><input name="relation" maxlength="200"></label>
         <label>Recipe name <input name="rtitle" maxlength="200"></label>
+        <div class="form" style="gap:8px">
+          <span style="font-weight:600;font-size:14px">Photos <span class="opt" style="font-weight:400">(have a recipe card? Snap it and skip the typing. Up to 6)</span></span>
+          <div class="thumbs" id="share-thumbs"></div>
+          <div><span class="btn photo-pick">📷 Add photos<input id="share-photos" type="file" accept="image/*" multiple aria-label="Add photos of the recipe"></span></div>
+        </div>
         <label>Ingredients <span class="opt">(one per line)</span><textarea name="ingredients" rows="6" maxlength="8000"></textarea></label>
         <label>Directions <span class="opt">(one step per line)</span><textarea name="steps" rows="6" maxlength="12000"></textarea></label>
         <label>Notes or the story behind it <span class="opt">(optional)</span><textarea name="notes" rows="3" maxlength="4000"></textarea></label>
@@ -335,6 +352,8 @@
   var DATA = JSON.parse(document.getElementById("data").textContent);
   var recipes = DATA.recipes;
   var COURSES = DATA.courses, STYLES = DATA.styles;
+  var BASE = "https://uozjhmaqaxjbytywdvds.supabase.co/";
+  var PHOTOS = BASE + "storage/v1/object/public/recipe-photos/";
 
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) {
@@ -488,6 +507,13 @@
       }).join("") + "</ol>";
     }
     if (r.notes) html += '<h2>Notes</h2><div class="notes">' + esc(r.notes) + "</div>";
+    var cards = (r.card_photos || []).filter(function (x) { return /^[A-Za-z0-9_\/.-]+$/.test(x) && x.indexOf("..") < 0; });
+    if (cards.length) {
+      html += '<div class="cards-block"><h2>The original card</h2><div class="cards">' + cards.map(function (x, n) {
+        var u = PHOTOS + x;
+        return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Original recipe card for ' + esc(r.title) + (cards.length > 1 ? ", photo " + (n + 1) : "") + '" loading="lazy"></a>';
+      }).join("") + '</div><p class="hint">Tap a photo to see it full size.</p></div>';
+    }
     if (r.link && /^https?:\/\//i.test(r.link)) {
       html += '<h2>Original source</h2><p><a href="' + esc(r.link) + '" target="_blank" rel="noopener noreferrer">' + esc(r.link) + "</a></p>";
     }
@@ -529,7 +555,7 @@
   window.addEventListener("hashchange", route);
 
   /* ---------- Live connection (works offline without it) ---------- */
-  var API = "https://uozjhmaqaxjbytywdvds.supabase.co/rest/v1/";
+  var API = BASE + "rest/v1/";
   var KEY = "sb_publishable_Fw28dT0ZGRN9mCe3-On57g_ibdcxq9Q";
   function api(path, body) {
     var opts = { headers: { apikey: KEY } };
@@ -551,7 +577,7 @@
 
   // Pick up recipes added or fixed after this file was sent.
   function refreshRecipes() {
-    api("recipes?select=id,title,contributor,relation,category,tags,ingredients,steps,notes,link").then(function (rows) {
+    api("recipes?select=id,title,contributor,relation,category,tags,ingredients,steps,notes,link,card_photos").then(function (rows) {
       if (!Array.isArray(rows) || !rows.length) return;
       var byId = {}, slugs = {};
       recipes.forEach(function (r) { byId[r.id] = r; slugs[r.slug] = 1; });
@@ -561,7 +587,7 @@
         var fields = {
           title: String(row.title), contributor: row.contributor || "", relation: row.relation || "",
           tags: tags, ingredients: lines(row.ingredients), steps: lines(row.steps),
-          notes: row.notes || "", link: row.link || ""
+          notes: row.notes || "", link: row.link || "", card_photos: lines(row.card_photos)
         };
         var r = byId[row.id];
         if (!r) {
@@ -659,6 +685,78 @@
   dlg.querySelector("[data-close]").addEventListener("click", closeShare);
   dlg.addEventListener("click", function (e) { if (e.target === dlg) closeShare(); });
   dlg.querySelector("[data-again]").addEventListener("click", function () { openShare(kind); });
+  // Photos
+  var picked = [];
+  function drawThumbs() {
+    $("share-thumbs").innerHTML = picked.map(function (p, i) {
+      return '<div class="thumb"><img src="' + p.url + '" alt="Photo ' + (i + 1) + '"><button type="button" data-rm="' + i + '" aria-label="Remove photo ' + (i + 1) + '">×</button></div>';
+    }).join("");
+  }
+  function clearPhotos() { picked.forEach(function (p) { URL.revokeObjectURL(p.url); }); picked = []; drawThumbs(); }
+  $("share-photos").addEventListener("change", function () {
+    var files = Array.prototype.slice.call(this.files || []);
+    files.forEach(function (f) {
+      if (picked.length < 6 && /^image\//.test(f.type || "image/")) picked.push({ file: f, url: URL.createObjectURL(f) });
+    });
+    if (files.length && picked.length >= 6) sform.querySelector(".msg").textContent = "That's the limit of 6 photos.";
+    this.value = "";
+    drawThumbs();
+  });
+  $("share-thumbs").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-rm]"); if (!b) return;
+    var p = picked.splice(+b.dataset.rm, 1)[0]; if (p) URL.revokeObjectURL(p.url);
+    drawThumbs();
+  });
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = Array.prototype.map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join("");
+    return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+  }
+  // Shrink big phone photos before sending (keeps uploads quick on slow signal)
+  function shrink(file) {
+    function asIs() {
+      var ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[file.type];
+      return ext && file.size <= 10485760 ? { blob: file, ext: ext, type: file.type } : null;
+    }
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, 2000 / Math.max(w, h));
+          var c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+          var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+          g.drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          c.toBlob(function (b) { resolve(b ? { blob: b, ext: "jpg", type: "image/jpeg" } : asIs()); }, "image/jpeg", 0.85);
+        } catch (err) { URL.revokeObjectURL(url); resolve(asIs()); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(asIs()); };
+      img.src = url;
+    });
+  }
+  function uploadPhoto(file) {
+    return shrink(file).then(function (p) {
+      if (!p) throw new Error("unreadable");
+      var path = "submissions/" + uuid() + "." + p.ext;
+      return fetch(BASE + "storage/v1/object/recipe-photos/" + path, {
+        method: "POST", headers: { apikey: KEY, "Content-Type": p.type }, body: p.blob
+      }).then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return path; });
+    });
+  }
+  function uploadAll(say) {
+    var paths = [], i = 0;
+    function next() {
+      if (i >= picked.length) return Promise.resolve(paths);
+      say("Sending photo " + (i + 1) + " of " + picked.length + "…", true);
+      var p = picked[i];
+      return (p.path ? Promise.resolve(p.path) : uploadPhoto(p.file).then(function (path) { p.path = path; return path; }))
+        .then(function (path) { paths.push(path); i++; return next(); });
+    }
+    return next();
+  }
+
   sform.addEventListener("submit", function (e) {
     e.preventDefault();
     var f = this, msg = f.querySelector(".msg"), btn = f.querySelector('button[type="submit"]');
@@ -668,7 +766,7 @@
     if (kind === "recipe") {
       var title = f.rtitle.value.trim();
       if (!title) { say("Please give the recipe a name."); f.rtitle.focus(); return; }
-      if (!f.ingredients.value.trim() && !f.steps.value.trim()) { say("Please add the ingredients or the directions."); f.ingredients.focus(); return; }
+      if (!f.ingredients.value.trim() && !f.steps.value.trim() && !picked.length) { say("Please add a photo, or type the ingredients or directions."); f.ingredients.focus(); return; }
       row = { kind: "recipe", name: name, relation: f.relation.value.trim() || null, title: title,
         ingredients: f.ingredients.value.trim() || null, steps: f.steps.value.trim() || null, notes: f.notes.value.trim() || null };
     } else {
@@ -679,14 +777,22 @@
     }
     function done() {
       remember(name);
+      clearPhotos();
       ["relation", "rtitle", "ingredients", "steps", "notes", "message"].forEach(function (k) { f[k].value = ""; });
       f.hidden = true; dlg.querySelector(".thanks").hidden = false;
       dlg.querySelector("[data-again]").focus();
     }
     if (f.website.value) { done(); return; }
     btn.disabled = true; say("Sending…", true);
-    api("recipe_submissions", row).then(done).catch(function () {
-      say("Couldn't send that. Check your internet connection and try again. Nothing you typed was lost.");
+    var photos = kind === "recipe" ? uploadAll(say) : Promise.resolve([]);
+    photos.then(function (paths) {
+      row.photo_paths = paths;
+      say("Sending…", true);
+      return api("recipe_submissions", row);
+    }).then(done).catch(function (err) {
+      say(err && err.message === "unreadable"
+        ? "One of those photos couldn't be read. Try taking it again, or remove it and send the rest."
+        : "Couldn't send that. Check your internet connection and try again. Nothing you typed was lost.");
     }).then(function () { btn.disabled = false; });
   });
 
