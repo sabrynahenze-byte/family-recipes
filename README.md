@@ -1,6 +1,6 @@
 # Family Recipes
 
-Our family's recipes, all in one place. Open the book here:
+Our family's recipes, gathered by Mallory, all in one place. Open the book here:
 **https://sabrynahenze-byte.github.io/family-recipes/**
 
 - Search by recipe, ingredient, or who made it, and filter by course or diet.
