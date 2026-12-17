@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Recipes</title>
+<meta name="description" content="Our family's recipes, all in one place.">
+<meta name="theme-color" content="#a8402a">
+<meta name="apple-mobile-web-app-title" content="Recipes">
+<meta property="og:title" content="Family Recipes">
+<meta property="og:description" content="Our family's recipes, all in one place. Merry Christmas!">
+<meta property="og:type" content="website">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<style>
+  :root {
+    --paper: #fbf7f0;
+    --card: #ffffff;
+    --ink: #2b2520;
+    --muted: #6b5e52;
+    --line: #e6ddd0;
+    --accent: #a8402a;
+    --accent-soft: #f6e4dc;
+    --veg: #3f6b35;
+    --veg-soft: #e3eedc;
+    --radius: 14px;
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.5 var(--sans);
+  }
+  a { color: var(--accent); }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 18px; }
+
+  header.top {
+    padding: 36px 0 18px;
+    text-align: center;
+  }
+  header.top h1 {
+    font: 700 clamp(2rem, 6vw, 3rem)/1.1 var(--serif);
+    margin: 0 0 6px;
+    letter-spacing: -0.01em;
+  }
+  header.top p { margin: 0; color: var(--muted); }
+
+  .controls {
+    position: sticky; top: 0; z-index: 5;
+    background: color-mix(in srgb, var(--paper) 94%, transparent);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 0 10px;
+  }
+  .searchrow { display: flex; gap: 8px; }
+  .search {
+    flex: 1; min-width: 0;
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 12px 18px; font-size: 16px;
+    background: var(--card);
+  }
+  .btn {
+    border: 1px solid var(--line); background: var(--card);
+    border-radius: 999px; padding: 10px 16px; cursor: pointer;
+    white-space: nowrap; min-height: 44px;
+  }
+  .btn:hover { border-color: var(--muted); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.08); }
+
+  .filters { margin-top: 10px; }
+  .chiprow { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0; }
+  .chiprow + .chiprow { border-top: 1px dashed var(--line); padding-top: 8px; margin-top: 4px; }
+  @media (max-width: 700px) {
+    .controls { position: static; backdrop-filter: none; }
+    .chip { padding: 6px 11px; }
+  }
+  .chip {
+    flex: none;
+    border: 1px solid var(--line); background: var(--card);
+    border-radius: 999px; padding: 7px 13px; cursor: pointer;
+    font-size: 14px; min-height: 36px;
+  }
+  .chip .n { color: var(--muted); font-size: 12px; margin-left: 4px; }
+  .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .chip[aria-pressed="true"] .n { color: #d8cfc4; }
+  .chip.veg[aria-pressed="false"] { border-color: #c4d6ba; }
+  .chip:disabled { opacity: .45; cursor: default; }
+
+  .status {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    margin: 14px 0 6px; color: var(--muted); font-size: 14px; flex-wrap: wrap;
+  }
+  .status select {
+    border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px;
+    background: var(--card); font-size: 14px; max-width: 100%;
+  }
+  .linkbtn { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 4px; text-decoration: underline; }
+
+  .grid {
+    display: grid; gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    padding: 6px 0 40px;
+  }
+  .card {
+    text-align: left; background: var(--card);
+    border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px 16px 14px; cursor: pointer;
+    display: flex; flex-direction: column; gap: 8px;
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(60,40,20,.08); }
+  .card h2 { font: 700 1.15rem/1.25 var(--serif); margin: 0; }
+  .by { color: var(--muted); font-size: 14px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; padding-top: 4px; }
+  .tag {
+    font-size: 12px; padding: 2px 9px; border-radius: 999px;
+    background: var(--accent-soft); color: #7a2e1e;
+  }
+  .tag.veg { background: var(--veg-soft); color: var(--veg); }
+  .empty { text-align: center; color: var(--muted); padding: 50px 10px; }
+
+  /* Recipe view */
+  .recipe { display: none; }
+  body.reading .browse { display: none; }
+  body.reading .recipe { display: block; }
+  .recipe .wrap { max-width: 760px; padding-top: 18px; padding-bottom: 60px; }
+  .recipe-actions { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .recipe h1 { font: 700 clamp(1.8rem, 5vw, 2.5rem)/1.15 var(--serif); margin: 22px 0 6px; }
+  .recipe .by { font-size: 16px; }
+  .recipe .tags { margin: 12px 0 4px; }
+  .recipe h2 {
+    font: 700 1.25rem var(--serif); margin: 28px 0 10px;
+    padding-bottom: 6px; border-bottom: 1px solid var(--line);
+  }
+  .recipe h3 { font: 600 .85rem var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 16px 0 6px; }
+  .ingredients { list-style: none; padding: 0; margin: 0; }
+  .ingredients li { border-bottom: 1px dashed var(--line); }
+  .ingredients label {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 9px 2px; cursor: pointer; min-height: 44px;
+  }
+  .ingredients input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+  .ingredients input:checked + span { color: var(--muted); text-decoration: line-through; }
+  .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .steps { padding-left: 0; margin: 0; list-style: none; counter-reset: step; }
+  .steps li {
+    counter-increment: step; position: relative;
+    padding: 4px 0 14px 46px; min-height: 36px;
+  }
+  .steps li::before {
+    content: counter(step);
+    position: absolute; left: 0; top: 0;
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--accent-soft); color: #7a2e1e;
+    font: 700 15px/32px var(--serif); text-align: center;
+  }
+  .notes {
+    background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+    border-radius: 8px; padding: 12px 16px; white-space: pre-wrap;
+  }
+  .pager { display: flex; justify-content: space-between; gap: 10px; margin-top: 36px; }
+  .pager .btn { max-width: 48%; overflow: hidden; text-overflow: ellipsis; }
+
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 10px 0 40px; }
+
+  /* Welcome note */
+  .greeting {
+    display: inline-block; margin: 0 0 14px;
+    font: italic 700 1.15rem var(--serif); color: var(--accent);
+    padding: 6px 18px; border-radius: 999px;
+    background: var(--accent-soft); border: 1px dashed #d9a896;
+  }
+  .header-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+  /* Kitchen talk (comments) */
+  .talk-list { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 16px; }
+  .talk-item { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+  .talk-item .who { font-weight: 600; }
+  .talk-item .when { color: var(--muted); font-size: 13px; margin-left: 6px; }
+  .talk-item p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .talk-empty { color: var(--muted); font-style: italic; margin: 6px 0 14px; }
+
+  /* Forms */
+  .form { display: flex; flex-direction: column; gap: 12px; }
+  .form label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 14px; }
+  .form label .opt { font-weight: 400; color: var(--muted); }
+  .form input, .form textarea {
+    font: 16px/1.4 var(--sans); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+    background: #fff; width: 100%;
+  }
+  .form textarea { resize: vertical; }
+  .form .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .form .small { font-size: 13px; color: var(--muted); font-weight: 400; margin: 0; }
+  .msg { font-size: 14px; }
+  .msg.ok { color: var(--veg); }
+  .msg.err { color: var(--accent); }
+  .hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+  dialog {
+    border: 0; border-radius: var(--radius); padding: 0;
+    width: min(620px, calc(100vw - 24px)); max-height: calc(100vh - 24px);
+    background: var(--paper); color: var(--ink);
+    box-shadow: 0 20px 60px rgba(40,25,10,.3);
+  }
+  dialog::backdrop { background: rgba(43,37,32,.45); }
+  .dlg { padding: 20px 20px 22px; }
+  .dlg-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .dlg-head h2 { font: 700 1.4rem var(--serif); margin: 0; }
+  .x { border: 0; background: none; font-size: 26px; line-height: 1; cursor: pointer; padding: 6px 10px; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; margin: 14px 0 16px; }
+  .tabs .chip { flex: 1; }
+  .thanks { text-align: center; padding: 20px 6px 6px; }
+  .thanks h3 { font: 700 1.3rem var(--serif); margin: 0 0 6px; }
+
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
+  @media print {
+    .controls, .recipe-actions, .pager, footer, .hint, header.top, .talk, dialog { display: none !important; }
+    body { background: #fff; }
+    .ingredients input { display: none; }
+    .ingredients li { border: 0; }
+    .ingredients label { padding: 2px 0; min-height: 0; }
+    .ingredients label span::before { content: "• "; }
+  }
+</style>
+</head>
+<body>
+
+<div class="browse">
+  <header class="top wrap">
+    <p class="greeting">Merry Christmas!</p>
+    <h1>Family Recipes</h1>
+    <p id="tagline"></p>
+    <div class="header-actions">
+      <button class="btn" type="button" data-open="recipe">+ Add a recipe</button>
+      <button class="btn" type="button" data-open="note">Send a note</button>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="wrap">
+      <div class="searchrow">
+        <input id="q" class="search" type="search" placeholder="Search recipes, ingredients, or who made it…" aria-label="Search recipes" autocomplete="off">
+        <button id="surprise" class="btn primary" type="button" title="Open a random recipe from what's showing">Surprise me</button>
+      </div>
+      <div class="filters">
+        <div class="chiprow" id="courses" role="group" aria-label="Filter by course"></div>
+        <div class="chiprow" id="styles" role="group" aria-label="Filter by diet and style"></div>
+      </div>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <div class="status">
+      <span><span id="count" aria-live="polite"></span> <button id="clear" class="linkbtn" type="button" hidden>Clear filters</button></span>
+      <label>From <select id="who"><option value="">everyone</option></select></label>
+    </div>
+    <div id="grid" class="grid"></div>
+    <div id="empty" class="empty" hidden>No recipes match that. Try fewer filters or a different word.</div>
+  </main>
+  <footer>Made with love for the family. Got one we're missing? <button class="linkbtn" type="button" data-open="recipe">Add it to the book</button></footer>
+</div>
+
+<article class="recipe" aria-live="polite">
+  <div class="wrap">
+    <div class="recipe-actions">
+      <button id="back" class="btn" type="button">← All recipes</button>
+      <button id="print" class="btn" type="button">Print</button>
+    </div>
+    <div id="detail"></div>
+    <section class="talk" aria-labelledby="talk-h">
+      <h2 id="talk-h">Kitchen talk</h2>
+      <div id="talk-list" class="talk-list"></div>
+      <form id="talk-form" class="form" novalidate>
+        <p class="small">Made it? Changed something? Have a memory of it? Leave a note. Everyone with the book can read these.</p>
+        <label>Your name <input name="author" maxlength="80" autocomplete="name" required></label>
+        <label>Your note <textarea name="body" rows="3" maxlength="2000" required></textarea></label>
+        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="row"><button class="btn primary" type="submit">Post note</button><span class="msg" role="status"></span></div>
+      </form>
+    </section>
+    <nav class="pager" aria-label="More recipes">
+      <button id="prev" class="btn" type="button"></button>
+      <button id="next" class="btn" type="button"></button>
+    </nav>
+  </div>
+</article>
+
+<dialog id="share" aria-labelledby="share-h">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h2 id="share-h">Add to the book</h2>
+      <button class="x" type="button" data-close aria-label="Close">×</button>
+    </div>
+    <div class="tabs" role="group" aria-label="What would you like to send?">
+      <button class="chip" type="button" data-kind="recipe" aria-pressed="true">Share a recipe</button>
+      <button class="chip" type="button" data-kind="note" aria-pressed="false">Send a note</button>
+    </div>
+    <form id="share-form" class="form" novalidate>
+      <label>Your name <input name="sender" maxlength="80" autocomplete="name" required></label>
+      <div data-for="recipe" class="form">
+        <label>How you're family <span class="opt">(optional, like "Mallory's cousin")</span><input name="relation" maxlength="200"></label>
+        <label>Recipe name <input name="rtitle" maxlength="200"></label>
+        <label>Ingredients <span class="opt">(one per line)</span><textarea name="ingredients" rows="6" maxlength="8000"></textarea></label>
+        <label>Directions <span class="opt">(one step per line)</span><textarea name="steps" rows="6" maxlength="12000"></textarea></label>
+        <label>Notes or the story behind it <span class="opt">(optional)</span><textarea name="notes" rows="3" maxlength="4000"></textarea></label>
+      </div>
+      <div data-for="note" class="form" hidden>
+        <label>Your note <span class="opt">(an idea, a fix, a recipe you're hunting for, anything)</span><textarea name="message" rows="7" maxlength="4000"></textarea></label>
+      </div>
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="small">This goes to Sabryna, not straight into the book. She'll add recipes once she's had a look.</p>
+      <div class="row"><button class="btn primary" type="submit">Send</button><span class="msg" role="status"></span></div>
+    </form>
+    <div class="thanks" hidden>
+      <h3>Thank you!</h3>
+      <p>It's on its way to Sabryna.</p>
+      <button class="btn" type="button" data-again>Send another</button>
+    </div>
+  </div>
+</dialog>
+
+<script id="data" type="application/json">{"recipes": [{"id": "f036daed-9b7e-4bbd-b11a-0b4bf0fb8483", "slug": "3-ingredient-artisan-bread", "title": "3 Ingredient Artisan Bread", "contributor": "Mallory Henze", "relation": "from the internet", "tags": ["Sides", "Breads & Baking", "Vegetarian"], "ingredients": ["3 c all-purpose flour, or bread flour", "½ TB kosher salt", "¼ oz instant or active dry yeast packet, or 2 ¼ tsp", "1 ½ c warm water, 105 degrees F"], "steps": ["See the linked recipe for full method"], "notes": "", "link": "https://www.iheartnaptime.net/artisan-bread/"}, {"id": "a597793d-0554-4be2-af81-d1b98fa391af", "slug": "5-layer-greek-dip", "title": "5-Layer Greek Dip", "contributor": "Maureen Conti", "relation": "Mallory's Mom", "tags": ["Appetizers", "Vegetarian"], "ingredients": ["1 pkg (7oz) ATHENOS Original Hummus", "1 pkg (4oz) ATHENOS Traditional Feta Cheese, crumbled", "½ cup chopped tomatoes", "¼ cup chopped cucumbers", "2 T chopped kalamata olives"], "steps": ["Spread hummus onto bottom of 9-in pie plate", "Cover with layers of remaining ingredients", "Serve with ATHENOS Pita Chips"], "notes": "", "link": ""}, {"id": "6ba56d08-33ea-4a6d-bc0d-dbc145bc6f11", "slug": "apple-nachos", "title": "Apple Nachos", "contributor": "Mallory Henze", "relation": "from Pinterest", "tags": ["Appetizers", "Desserts", "Snacks", "Party & Holiday", "Vegetarian"], "ingredients": ["7-9 large apples (for a party)", "Caramel (for apples, not ice cream)", "Peanut butter", "Peanuts", "Chocolate chips (I like milk chocolate)"], "steps": ["Slice apples and soak in lemon water", "Spread", "Melt peanut butter & caramel separately"], "notes": "", "link": ""}, {"id": "616ac4eb-4a85-437a-b7af-72e935611933", "slug": "banana-bread", "title": "Banana Bread", "contributor": "Mallory Henze", "relation": "", "tags": ["Desserts", "Breakfast", "Breads & Baking", "Vegetarian"], "ingredients": ["4 bananas", "1 egg", "1 TB vanilla", "3 TB brown sugar", "2 TB sugar", "1 t cinnamon", "1 t baking powder", "1 t baking soda", "½ t salt", "1.5 c flour", "2 TB butter", "Chocolate chips, blueberries, nuts, whatever"], "steps": ["Mix everything together", "Bake at 350 degrees for 30-45min"], "notes": "", "link": ""}, {"id": "d714b052-829b-439c-9cb5-0015338b4dba", "slug": "barbecue-chicken", "title": "Barbecue Chicken", "contributor": "Joan Owens", "relation": "Barrett's Grandma", "tags": ["Mains"], "ingredients": ["chicken pieces (legs, thighs, wings & breasts - can be boneless, skinless)", "bottle of BBQ sauce (Sweet Baby Ray's)", "28-29oz can whole peeled tomatoes", "brown sugar"], "steps": ["Place chicken in casserole or roasting pan", "Cover with bottle of BBQ sauce", "Squish tomatoes and place tomatoes & juice spread in dish", "Cover heavy with brown sugar", "Cover with lid & bake at 350° for 1 ½ - 2 hrs"], "notes": "I make rice as a side dish for this meal.", "link": ""}, {"id": "b4a63a7d-2dcf-43bb-8955-c64f871ecef3", "slug": "barbecue-sauce", "title": "Barbecue Sauce", "contributor": "Mary Henze", "relation": "Barrett's Great Grandmother, Don's Grandmother", "tags": ["Sauces & Dressings", "Vegetarian"], "ingredients": ["1 can tomato soup", "1 can water", "1 T lemon juice", "1 T vinegar", "2 kernels of garlic - cut into small pieces", "½ c dark brown sugar"], "steps": ["Combine all ingredients in sauce pan & let simmer until sauce is thick"], "notes": "", "link": ""}, {"id": "db429d3e-0314-488a-bcb7-4d1e90a0e65d", "slug": "beef-meatballs", "title": "Beef Meatballs", "contributor": "Maureen Conti", "relation": "Mallory's Mom", "tags": ["Mains"], "ingredients": ["ground meat", "1 big clove of garlic per pound", "1 egg per pound", "breadcrumbs"], "steps": ["For every 1 pound of ground meat use one big clove of garlic, one egg, and breadcrumbs so it looks like there's enough — no idea how much, try like a small handful at a time", "Bake 350° probably 30 minutes, cut one open and see if it's cooked…"], "notes": "", "link": ""}, {"id": "61499ce9-8383-474f-bb5d-ed00e6723480", "slug": "beef-smoked-sausage-potatoes", "title": "Beef Smoked Sausage & Potatoes", "contributor": "Kathy Levinsky", "relation": "Barrett's Aunt, Karen's sister", "tags": ["Mains"], "ingredients": ["1 - 14oz pkg of beef smoked sausage", "6 lg white or redskin potatoes", "1 onion", "butter, salt, pepper"], "steps": ["Use large pan w/ lid", "Melt butter, add large chopped pieces of onion, cook until tender", "Wash off potatoes & cut into large chunks", "Add to pan and cook until potatoes are tender (with lid on pan)", "Slice sausage into thick circle slices, add to pan and cook until thoroughly heated", "Season with salt & pepper and serve"], "notes": "Cooking time is 30-40 min.", "link": ""}, {"id": "db2ff4ba-dc10-4eba-b5fc-9ec1df1547f0", "slug": "beef-stew", "title": "Beef Stew", "contributor": "Joan Owens", "relation": "Barrett's Grandmother, Karen's Mom", "tags": ["Mains", "Soups & Stews"], "ingredients": ["3 T crisco", "2 lb of beef cube meat", "1 onion chopped", "chopped celery", "6 carrots - peeled & sliced", "4 large potatoes", "3 beef bouillon cubes", "salt", "pepper", "flour"], "steps": ["Roll beef cubes in flour", "Melt crisco in large pot", "Brown meat in crisco", "Add onions & celery", "Cook until crisp tender", "Salt & pepper", "Add sliced carrots", "Fill ¾ pot with water and beef bouillon, cook over low heat for 2 hours"], "notes": "", "link": ""}, {"id": "d7a6904a-d7ac-4722-8672-cde40ead44fb", "slug": "beer-dip", "title": "Beer Dip", "contributor": "Karen Henze", "relation": "Barrett's Mom", "tags": ["Appetizers", "Vegetarian"], "ingredients": ["8 oz cream cheese", "8 oz velveeta cheese", "1 clove of garlic", "beer"], "steps": ["Mix first 3 ingredients well and then slowly add beer", "Add until you have the blending & thickness you desire"], "notes": "", "link": ""}, {"id": "a1149995-dce6-4861-9c4b-f10225439b51", "slug": "bread-pudding", "title": "Bread Pudding", "contributor": "Karen Henze", "relation": "Barrett's Mom", "tags": ["Desserts", "Vegetarian"], "ingredients": ["1 lb (16oz loaf) french bread", "4 eggs beaten", "2 egg yolks beaten", "3 T butter softened", "1 ½ cups of sugar", "¼ tsp grated nutmeg", "1 tsp cinnamon", "3 c cold rice milk, vanilla flavor", "½ c raisins"], "steps": ["Preheat oven 375°, spray 13x9 baking dish w/ pam spray", "Tear bread into 1 inch pieces & place in dish", "Mix beaten eggs, egg yolks, butter & 1 ¼ c of sugar in large bowl", "Set aside remaining ¼ c sugar", "Add nutmeg, cinnamon & rice milk to mixture, whisk until well blended, stir in raisins", "Pour mixture over bread", "Pat bread & raisins gently into mixture to coat & prevent burning", "Let set 10 min", "Cover with foil", "Bake 35 min", "Remove foil, sprinkle ¼ c sugar over top", "Bake uncovered 30-40 min more or until top is golden brown & pudding puffs"], "notes": "", "link": ""}, {"id": "ba976057-c018-4f6c-ad04-94985bb540fe", "slug": "brownies", "title": "Brownies", "contributor": "Maureen Conti", "relation": "Mallory's Mom", "tags": ["Desserts", "Breads & Baking", "Vegetarian"], "ingredients": ["Brownies mix", "½ c olive oil", "¼ c water", "2 eggs", "½ bag chocolate chips"], "steps": ["Mix and bake 28 min exactly @ 350°"], "notes": "", "link": ""}, {"id": "374dc8ef-9a41-4ec0-89e4-09d4bc8d1694", "slug": "buffalo-chicken-dip", "title": "Buffalo Chicken Dip", "contributor": "Maureen Conti", "relation": "Mallory's Mom", "tags": ["Appetizers", "Slow Cooker"], "ingredients": ["2 large cans chicken", "1 c ranch", "1 c shredded sharp cheese", "2 squares cream cheese", "red hot to taste"], "steps": ["Crock pot or pan til hot & bubbly"], "notes": "", "link": ""}, {"id": "fa17dfeb-51fc-4a7f-a253-4323f1e3c42d", "slug": "cabbage-rice-malfouf", "title": "Cabbage & Rice (Malfouf)", "contributor": "Owens Family", "relation": "Barrett's family", "tags": ["Mains"], "ingredients": ["1 ½ lbs lean ground beef or steak - cut into small pieces (or cut up lamb meat)", "1 lg head of cabbage", "1 stick of butter (½ c)", "1 stick of margarine (½ c)", "salt", "pepper", "cinnamon", "3 c of Uncle Ben's rice"], "steps": ["Melt butter or margarine in a lg pot, add meat and steam (not brown), season with salt, pepper, & cinnamon", "Wash head of cabbage, cut into large sections & soak in water", "Place cabbage on top of meat in pot, cover & steam", "Season as needed", "Cook rice in separate pot as directed", "When cabbage is cooked, stir cooked rice into the pot & season to taste"], "notes": "", "link": ""}, {"id": "0e1abe8a-a1cf-4ba9-befa-32585dd7b9db", "slug": "carnitas-mexican-slow-cooker-pulled-pork", "title": "Carnitas (Mexican Slow Cooker Pulled Pork)", "contributor": "Camille Jackson", "relation": "Mallory & Barrett's friend from Ft. Drum", "tags": ["Mains", "Slow Cooker"], "ingredients": ["4-5 lb pork shoulder (pork butt), skinless boneless", "2.5 tsp salt", "1 tsp black pepper", "1 onion chopped", "1 jalapeno, deseeded, chopped", "4 cloves garlic, minced", "¾ c juice from orange (2 oranges)", "RUB: 1 TB dried oregano", "RUB: 2 tsp ground cumin", "RUB: 1 TB olive oil"], "steps": ["Rinse & dry pork shoulder, rub all over with s&p", "Combine RUB ingredients & rub all over pork", "Place pork in slow cooker (fat cap up), top with onion, jalapeno, minced garlic (don't worry about spreading it) & squeeze over the juice of the oranges", "Slow cook on low 10hr or high 7 hours", "Pork should be tender enough to shred. Remove from slow cooker and let cool slightly then shred using 2 forks (optional: skim off fat from juices remaining in slow cooker and discard)", "If you have more than 2c juice then reduce it down to about 2c. The liquid will be salty, it is the seasoning for the pork. Set liquid aside - don't bother straining onion etc, it's super soft", "TO CRISP: Heat 1TB oil in large non stick pan or well seasoned skillet over high heat. Spread pork in pan and drizzle over some juices, wait until juices evaporate and the bottom side is golden brown and crusty. Turn and just briefly sear the other side — you don't want to make it brown all over because then it's too crispy, you need tender juicy bits", "Remove from skillet and repeat in batches, don't crowd the pan", "Just before serving, drizzle over more juices and serve hot, stuffed in tacos"], "notes": "Prep 15min, Cook 6hr. Above recipe works for 3.5-5lb pork; go to link for more recipe notes about storage etc.", "link": "https://www.recipetineats.com/pork-carnitas-mexican-slow-cooker-pulled-pork/"}, {"id": "4d8d57ea-99ad-4f39-9665-66960d10d131", "slug": "cheese-dip-stuffed-bread", "title": "Cheese Dip Stuffed Bread", "contributor": "Maureen Conti", "relation": "Mallory's Mom", "tags": ["Appetizers", "Breads & Baking", "Vegetarian"], "ingredients": ["2 - 8oz cream cheese", "1 - 4oz cream cheese", "8 oz grated cheddar cheese", "3 T butter", "2 T brown mustard", "4 T chopped green onion", "2 T paprika (sprinkle on top)", "Round loaf of any bread"], "steps": ["Mix all, scoop out bread, put in bread"], "notes": "", "link": ""}, {"id": "fc8f054f-5b75-4ea0-9406-dd07c885af6f", "slug": "chesapeake-shrimp-grits", "title": "Chesapeake Shrimp & Grits", "contributor": "Emily Conti", "relation": "Mallory's Sister (via Home Chef)", "tags": ["Mains", "Seafood"], "ingredients": ["2oz cream cheese", "2 green onions", "2oz shredded cheddar cheese", "5 corn kernels", "1 tsp chesapeake seasoning", "4oz grape tomatoes", "2 cloves of garlic", "½ cup instant grits", "8oz shrimp"], "steps": ["Prepare ingredients - trim and slice green onions - white and greens separate, halve tomatoes, mince garlic, pat dry shrimp", "Make the grits - boil water, stir in grits and salt. Reduce heat to low and whisk or stir for 4-6 min, remove from burner and stir in cheddar cheese, cream cheese, seasoning blend and a pinch of pepper. Cover and set aside", "Cook the shrimp in a pan over medium high heat and add 2tsp oil. Cook 2-3 min, flip and cook another 2min, remove shrimp", "Over medium heat add 2tsp olive oil. Add tomatoes, corn, white portions of green onions, garlic, and a pinch of salt and pepper. Cook 2-3 min. Break up the tomatoes", "Add ¼ c water and bring to a simmer. Cook 1-2min", "Add shrimp back in and stir until warmed through, 30sec. Remove from burner", "Plate dish, placing shrimp and veggie mix on grits and garnishing with green portions of green onions"], "notes": "", "link": ""}, {"id": "5abcede4-a498-41c9-9eb1-9314f6f02ae2", "slug": "chicken-pasta-casserole-chicken-surprise", "title": "Chicken-Pasta Casserole (Chicken Surprise)", "contributor": "Karen Owens Henze", "relation": "Barrett's Mom", "tags": ["Mains", "Casseroles"], "ingredients": ["1 ½ c uncooked pasta (springs, shells or macaroni)", "¾ c shredded cheddar cheese", "1 ½ c diced cooked chicken OR turkey", "1 - 10 ½ oz can of condensed cream of chicken OR celery soup", "1 c of lactaid milk", "½ tsp salt"], "steps": ["Stir all ingredients together in bowl", "Pour into ungreased 1 ½ quart casserole dish", "Cover & bake 1 hour at 350°"], "notes": "", "link": ""}, {"id": "aa0f1223-c2a7-47f1-8b9d-047c04eb663c", "slug": "chili", "title": "Chili", "contributor": "Donna Henze", "relation": "Barrett's Grama, Don's Mom", "tags": ["Mains", "Soups & Stews"], "ingredients": ["1 lb ground meat", "1 sm tomato sauce", "1 can of kidney beans", "1 stalk of celery", "1 can of tomatoes", "1 med onion", "1 med green pepper"], "steps": ["Brown the meat, combine everything and simmer"], "notes": "", "link": ""}, {"id": "1a1504df-64a6-4e0b-8427-7d2c435ab532", "slug": "chili-bambino-barbary-blunderbuss-chili", "title": "Chili Bambino (Barbary Blunderbuss Chili)", "contributor": "Barrett Henze", "relation": "experimenting", "tags": ["Mains", "Soups & Stews"], "ingredients": ["2 lbs ground deer", "2 onions diced", "2 bell peppers diced", "5 cloves garlic minced", "1 big can tomato sauce", "1 big can diced tomatoes", "4 small cans of beans (red and white kidney, black, pinto)", "1 T oregano", "1 T paprika", "1 T pepper", "2 T salt", "1 T cayenne", "2 T cumin", "1.5 T chili powder", "1 T garlic powder", "1 T berbere", "1 T onion flakes"], "steps": ["Brown the meat with onions, peppers and garlic", "Add everything else and simmer"], "notes": "Makes about 7 quarts.", "link": ""}, {"id": "263dd2a2-c310-4521-b150-715e5d2a8b72", "slug": "chocolate-chip-cookies", "title": "Chocolate Chip Cookies", "contributor": "Maureen Conti", "relation": "Mallory's Mom", "tags": ["Desserts", "Breads & Baking", "Vegetarian"], "ingredients": ["1 crisco stick, butter flavored", "¾ c brown sugar", "¾ c sugar", "2 t vanilla", "2 eggs", "1 t baking soda", "About 2 ¾ c flour", "1 bag chocolate chips"], "steps": ["Mix and bake at 350° (7-8ish min, no idea how long)"], "notes": "", "link": ""}, {"id": "bfadbe96-2305-42eb-8ce0-5b396125adc6", "slug": "chop-suey", "title": "Chop Suey", "contributor": "Donna Henze", "relation": "Barrett's Grandma, Don's Mom", "tags": ["Mains"], "ingredients": ["1 ½ lbs stewing beef", "½ lb cubed pork (deer stewing cubes)", "1 c onion (chopped large)", "2 c chopped celery", "2 c water", "1 can bean sprouts", "1 sm can sliced mushrooms", "1 can chop suey vegetables", "2 T bead molasses (la choy brown gravy sauce)", "3 or 4 T soy sauce", "rice, for serving"], "steps": ["Cook rice", "Brown meat, add 2 cups of water, cook until tender", "Add onions & celery", "Let cook until yellow or tender (about 1 hr)", "Drain well, then add bean sprouts, mushrooms, & chop suey vegetables", "Then add bead molasses & soy sauce", "Simmer entire mixture a total of 2 hours", "Serve mixture over rice; you can sprinkle chinese dry noodles over your dish"], "notes": "", "link": ""}, {"id": "dd0466f4-eb28-4a24-800c-d48d1688f6fb", "slug": "cinnamon-raisin-coffee-cake-jason-s-christmas-special", "title": "Cinnamon Raisin Coffee Cake (Jason's Christmas Special)", "contributor": "Karen Henze", "relation": "Barrett's Mom", "tags": ["Desserts", "Breakfast", "Breads & Baking", "Party & Holiday", "Vegetarian"], "ingredients": ["½ c chopped pecans", "⅓ c raisins", "¼ c sifted powdered sugar", "¼ c butter", "1 tsp ground cinnamon", "1 tsp vanilla", "1 pkg (8) refrigerated bread sticks", "white glaze: ½ c powdered sugar, 2 tsp milk & ¼ tsp vanilla"], "steps": ["Combine ¼ c nuts, raisins, powdered sugar, butter, cinnamon & vanilla; unroll breadsticks without separating", "Spread mixture evenly over dough to within ½ inch of edges", "Fold in half lengthwise, seal along edges, gently stretch dough into a 24 inch strip, twist slightly & shape into a circle", "Bake 350° on ungreased baking sheet", "20-22 min or until golden brown, cool", "Drizzle w/ glaze, sprinkle w/ ¼ c nuts"], "notes": "", "link": ""}, {"id": "1cd803a4-3be9-4a4f-aee4-8c35bc0cac5a", "slug": "classic-party-meatballs", "title": "Classic Party Meatballs", "contributor": "Karen Henze", "relation": "Barrett's Mom", "tags": ["Appetizers", "Party & Holiday"], "ingredients": ["1 pkg original or italian style meatballs", "1 c heinz chili sauce", "1 c grape jelly"], "steps": ["Heat meatballs according to pkg directions", "In small sauce pan combine chili sauce & jelly", "Heat until jelly is melted", "Place meatballs in a serving dish", "Pour chili/jelly mixture over meatballs, stir until coated, serve warm"], "notes": "", "link": ""}, {"id": "6a428d97-edde-4ac4-be79-139fe27fb719", "slug": "crispy-maple-mustard-chicken", "title": "Crispy Maple-Mustard Chicken", "contributor": "Emily Conti", "relation": "Mallory's Sister (via Home Chef)", "tags": ["Mains"], "ingredients": ["24oz yukon gold potatoes", "24 oz carrots", "2 TBSP fry seasoning", "½ C Panko Breadcrumbs", "4 TBSP Maple Syrup", "4 TBSP Dijon Mustard", "24oz Chicken Breasts", "butter, olive oil, salt, pepper"], "steps": ["PREP: Oven 425°. Wash and dry all produce, cut potatoes in ½ inch thick wedges. Trim, peel, and slice carrots on diagonal into ½ inch thick pieces", "Season panko - 2TBSP butter in a bowl for 30 sec in microwave, stir in half the fry seasoning, pepper, salt. Add panko and stir until evenly combined", "Maple mustard - 2TBSP butter into a small bowl, 30 sec microwave, add maple syrup, mustard, and a pinch of salt. Reserve 2TBSP of the mixture for brushing onto chicken later", "Toss potatoes on baking sheet, drizzle olive oil, fry seasoning, salt and pepper. Separate baking sheet, toss carrots on half sheet with olive oil, salt, pepper", "Pat dry chicken and season with salt and pepper. Place on carrots baking sheet. Evenly spread maple mustard onto chicken, then mound seasoned panko on top", "Bake for 20-25min until chicken is golden brown"], "notes": "Serves 4.", "link": ""}, {"id": "c6885d19-6467-42a9-ac63-df28406feb78", "slug": "dill-dip", "title": "Dill Dip", "contributor": "Karen Henze", "relation": "Barrett's Mom", "tags": ["Appetizers", "Vegetarian"], "ingredients": ["1 c sour cream", "1 c mayo", "2 tsp dill weed", "2 T minced onion"], "steps": ["Combine & chill"], "notes": "", "link": ""}, {"id": "4b7773c7-91c4-4b66-afb7-c27b284d08d1", "slug": "easy-apple-pan-pie", "title": "Easy Apple Pan Pie", "contributor": "Karen Henze", "relation": "Barrett's Mom (from St. Franci's 100th Yearcook Book)", "tags": ["Desserts", "Breads & Baking", "Vegetarian"], "ingredients": ["Apples", "1 T or more sugar", "2 T cinnamon", "1 c flour", "1 c sugar", "1 pinch salt", "1 ½ sticks of margarine", "1 egg"], "steps": ["Fill 9 in pan ¾ full with peeled & sliced apples", "Mix 1 T of sugar and 2 T cinnamon", "Sprinkle over apples", "In separate bowl combine flour, sugar, salt, melted margarine and egg", "Pour mixture over apples", "Bake at 350° for 40-45 min"], "notes": "", "link": ""}, {"id": "6dbb685e-9737-441f-b5fd-af1780abde0f", "slug": "funnel-cakes", "title": "Funnel Cakes", "contributor": "Memaw (Gerri Conti)", "relation": "Mallory's grama", "tags": ["Desserts", "Vegetarian"], "ingredients": ["2 c flour", "1 t baking powder", "2 TB sugar", "½ t salt", "½ t cinnamon", "1.5 c milk", "2 eggs"], "steps": ["Mix all ingredients into a batter and fry"], "notes": "", "link": ""}, {"id": "701519d2-f5e5-48fb-8aa2-e4110ca1f3da", "slug": "grandma-josie-s-hummus", "title": "Grandma Josie's Hummus", "contributor": "Diane Owens Lucci", "relation": "Barrett's Mom's sister", "tags": ["Appetizers", "Snacks", "Vegetarian"], "ingredients": ["2 cans chick peas", "juice from 1 can (chick peas)", "1 large clove garlic smashed", "the juice from 1 fresh lemon", "2 soupspoons of tahini", "olive oil"], "steps": ["In a blender add chick peas, garlic, tahini, ⅓ juice from the can, and the lemon juice", "Blend all ingredients - it should be thick, but spreadable", "Use the juice from the can for the right consistency", "Put the hummus in a serving bowl and dribble olive oil over the top", "Serve with pita bread, crackers, or as a sandwich spread"], "notes": "", "link": ""}, {"id": "7581fdac-c92a-4ee0-9a51-8bdc885b36d5", "slug": "ham-cheese-potato-casserole", "title": "Ham & Cheese Potato Casserole", "contributor": "Hanna", "relation": "Mallory's cousin", "tags": ["Mains", "Casseroles", "Make-Ahead & Freezer"], "ingredients": ["2 cans (10-¾oz ea) condensed cream of celery soup, undiluted", "2 cups sour cream", "½ cup water", "½ tsp pepper", "2 packages (28oz ea) frozen O'Brien potatoes", "1 package (16oz) process cheese (velveeta), cubed", "2 ½ cups cubed fully cooked ham"], "steps": ["Preheat 375", "Large bowl mix soup, sour cream, water, pepper til blended", "Stir in potatoes, cheese, ham", "Transfer to 2 greased 2qt baking dishes, bake covered 40min, uncovered 10-15min longer / til bubbly", "Let stand 10min"], "notes": "Freeze: cover & freeze unbaked casseroles. To use, partially thaw in fridge overnight. Remove 30min before baking, preheat to 375, bake as directed, thermometer in center 165 degrees.", "link": ""}, {"id": "7afd218c-a2ff-4cb9-ba07-fda13e35e827", "slug": "ham-bbq", "title": "Ham BBQ", "contributor": "Karen Henze", "relation": "Barrett's Mom", "tags": ["Mains"], "ingredients": ["2 lb of chipped ham", "1 jar of chili sauce (delmonte or heinz)", "canada dry ginger ale (1 ½ times filling chili sauce jar)", "2 T of sweet relish"], "steps": ["Heat & stir in med sauce pan", "Over low heat", "Serve on buns"], "notes": "", "link": ""}, {"id": "7a569b08-97a8-440f-844a-d74dc7e10a2b", "slug": "healthy-oatmeal-cookies", "title": "Healthy Oatmeal Cookies", "contributor": "Rascal", "relation": "", "tags": ["Desserts", "Snacks", "Breads & Baking", "Vegetarian"], "ingredients": ["2 eggs", "1 c peanut butter", "⅓ c syrup", "1 ½ c rolled oats", "¼ t baking soda", "½ t cinnamon", "½ t salt", "⅔ c chocolate chips"], "steps": ["Mix everything together", "Bake at 350 on parchment paper", "6 giant cookies, 10 min (9-12min), cool 10min"], "notes": "", "link": "https://www.theroastedroot.net/5-ingredient-peanut-butter-oatmeal-chocolate-chip-cookies/"}, {"id": "6fc87b84-9610-41e2-b778-034b18103816", "slug": "homemade-tomato-soup", "title": "Homemade Tomato Soup", "contributor": "Mallory Henze", "relation": "from the internet", "tags": ["Soups & Stews", "Vegetarian"], "ingredients": ["6-8 roma tomatoes, whole", "½ c cherry tomatoes, whole", "½ onion chopped large", "1 garlic huge bulb, cut off the top", "1 red bell pepper chopped large", "salt & pepper", "Thyme", "1-2 TB olive oil", "½ c veg stock", "¼ c heavy cream", "1 c basil"], "steps": ["Roast the tomatoes, cherry tomatoes, onion, garlic and bell pepper with s&p, thyme and olive oil at 400° for 40 minutes", "Put in a blender with veg stock, heavy cream and basil", "Blend", "Dip your grilled cheese in it!"], "notes": "", "link": ""}, {"id": "e12a3cee-e389-4af5-ae69-33f0d4fce3b9", "slug": "italian-style-spaghetti-sauce", "title": "Italian Style Spaghetti Sauce", "contributor": "Donna Henze", "relation": "Barrett's Grama, Don's Mom", "tags": ["Sauces & Dressings", "Mains"], "ingredients": ["1 lb ground beef", "½ med onion", "½ green pepper", "1 - 15oz can tomato sauce", "1 - 12 oz can tomato paste", "1 envelope french's italian style spaghetti sauce mix", "2 c water", "1 ½ tsp sugar", "½ tsp oregano", "½ tsp basil"], "steps": ["Brown ground meat", "Cut up onions & peppers & simmer w/ meat", "Add the rest of ingredients & simmer for 1 hour", "Serve over cooked pasta"], "notes": "", "link": ""}, {"id": "715e51f5-51c0-40d9-95e0-3d8eae9a8a17", "slug": "japanese-clear-soup-hibachi-soup", "title": "Japanese Clear Soup (Hibachi Soup)", "contributor": "Maureen Conti", "relation": "Mallory's Mom — from the internet, successfully made by Maureen", "tags": ["Soups & Stews"], "ingredients": ["2 tsp sesame oil (or peanut oil)", "8 c chicken broth", "4 c beef broth", "4 c water", "1 lg sweet onion (peeled, cut into wedges)", "6 cloves garlic (peeled, smashed)", "2 lg carrots (cut into chunks)", "2in piece fresh ginger (sliced)", "4 whole scallions (chopped)", "10 button mushrooms (sliced thin)", "Salt"], "steps": ["8qt pot med-high heat, add oil, onion, garlic, carrots, ginger & sear to caramelize (don't burn garlic)", "Pour in chicken broth, beef broth, water. Bring to boil. Lower heat to low boil & simmer 1hr at least", "Use skimmer to remove veggies, taste & add salt", "Serve and sprinkle chopped scallions & sliced mushrooms over top"], "notes": "Prep 5min, cook 1hr, serves 10c. Note: make several days in advance.", "link": "https://www.aspicyperspective.com/japanese-clear-soup-recipe/"}, {"id": "0d8d8f3d-d983-4f59-b61c-07b0a069a9ce", "slug": "kahlua-chocolate-dip", "title": "Kahlua Chocolate Dip", "contributor": "Maureen Conti", "relation": "Mallory's Mom", "tags": ["Appetizers", "Desserts", "Vegetarian"], "ingredients": ["6 oz chocolate chips", "½ c condensed milk (GE brand)", "⅓ c kahlua"], "steps": ["Melt chips", "Add milk", "Remove heat", "Add kahlua & whisk til smooth", "Cool 1 hour til thick"], "notes": "Dip strawberries or other fruit. Can refrigerate up to 4 hours.", "link": ""}, {"id": "647b840c-18ba-4cce-a086-5986678f0ab2", "slug": "karen-s-salad-dressing", "title": "Karen's Salad Dressing", "contributor": "Karen Henze", "relation": "Barrett's Mom", "tags": ["Sauces & Dressings", "Salads", "Vegetarian"], "ingredients": ["2 c olive oil", "1 c red wine vinegar", "3 or 4 garlic cloves (I slice them large)", "3 T salt", "2 T sugar", "1 ½ T Italian seasoning", "1 pkg washington golden seasoning"], "steps": ["Blend together for a few minutes in large jar with lid", "Pour over tossed salad, mix thru & ready to serve", "If refrigerated, dressing needs to sit out for a few minutes, shake jar to blend well, pour over tossed salad & mix"], "notes": "", "link": ""}, {"id": "bf1765ac-29ef-494d-a4d4-acace852f841", "slug": "kathy-s-dutch-oven-roast", "title": "Kathy's Dutch Oven Roast", "contributor": "Kathy Owens Levinsky", "relation": "Barrett's Aunt, Karen's sister", "tags": ["Mains"], "ingredients": ["chuck roast", "salt & pepper", "1 whole onion", "potatoes - cut into quarters", "carrots - peeled & cut into pieces", "few pieces of celery"], "steps": ["In dutch oven put 4 cups water, 1 peeled whole onion, chuck roast, salt & pepper & celery", "Bring to a boil, lower heat, cover with lid & cook at least 2 hours", "Add into pot the potatoes & carrots, add salt if needed, check juice level to be even with top of meat, then cover with lid", "Cook 40-60 min more"], "notes": "Keep lid on at all times!", "link": ""}, {"id": "3208b4f0-c48b-487e-a313-fe293deec637", "slug": "kerri-s-jazzy-caesar", "title": "Kerri's Jazzy Caesar", "contributor": "Kerri Cole", "relation": "Mallory's aunt", "tags": ["Sides", "Salads"], "ingredients": ["Romaine", "Spinach", "Bacon", "Sunflower seeds", "Craisins", "Shredded Parmesan OR 3 cheese Asiago", "Croutons", "Caesar dressing"], "steps": ["Toss everything together"], "notes": "", "link": ""}, {"id": "b2b9cfca-a32f-4255-843c-2774f1cce87e", "slug": "kids-muffins", "title": "KIDS Muffins", "contributor": "Kaitlin Conti", "relation": "Mallory's sister-in-law", "tags": ["Breakfast", "Snacks", "Breads & Baking", "Vegetarian"], "ingredients": ["½ c almond flour", "½ c whole wheat flour", "1.5 c rolled oats", "1.5 t baking powder", "1 tsp baking soda", "½ tsp pink salt", "1 tsp cinnamon", "IN ANOTHER BOWL: 2 eggs", "½ c coconut sugar", "¼ c oil (veg) or apple sauce", "2 tsp vanilla", "1 c plain greek yogurt"], "steps": ["Separately fork mix wet & dry bowls", "Dump together, mix well", "Add whatever (try and get moisture out of the chopped veggies or add some flour to dry it up): handful of fresh spinach (chop fine), chia seeds, hemp hearts, chocolate chips, shredded carrots (half of a large one), zucchini (one small one), banana", "Oven 350"], "notes": "Makes 12 muffins - cooks 16-17min. Makes 47 mini muffins (4 doz) - cook 13min.", "link": ""}, {"id": "3cf2fed9-fc6b-4c0c-9acc-c941b5d9aca8", "slug": "korean-beef-bibimbap", "title": "Korean Beef Bibimbap", "contributor": "Emily Conti", "relation": "Mallory's Sister (via Hello Fresh)", "tags": ["Mains"], "ingredients": ["2 zucchini", "8oz button mushrooms", "4 scallions", "12oz carrots", "2 thumbs ginger", "4 cloves garlic", "1 ½ c jasmine rice", "10 tsp white wine vinegar", "2 tbsp sesame oil", "4 tbsp soy sauce", "4 tsp sriracha", "20oz ground beef", "sugar, salt, pepper"], "steps": ["Wash and dry all produce, trim and cut zucchini into half moons, thinly slice mushrooms, chop scallions separating whites from greens, peel carrots and shave into ribbons. Peel and mince ginger. Mince garlic", "In a small pot, combine rice, 1 ¼ c water, a pinch of salt. Bring to boil then cover and reduce heat to low. Cook until rice is tender for about 15-18min. Keep covered until ready to serve", "Small bowl: combine scallion whites, vinegar, and a pinch of salt. Set aside to pickle", "In a separate bowl combine sesame oil, half soy sauce, 1tbsp sugar and sriracha", "Heat a drizzle of oil in a large pan on medium high heat. Add carrots, season with salt and pepper. Cook 3-4 min. Transfer to a medium bowl. Add zucchini and oil to the pan with salt and pepper. Cook for 4-5 min. Transfer to a bowl with carrots. Add mushrooms and oil and cook for 3-5min. Season with salt and pepper. Transfer to a bowl with other veggies", "Heat oil, add garlic and ginger. Cook for about 20-30 seconds. Add beef and cook, break up meat into pieces until browned 3-4 min. Drain grease from the pan. Increase heat and cook until beef is browned and crisp another 2-3 min. Stir in remaining soy sauce and cook for another 1-2min", "Fluff rice, arrange beef, zucchini, carrots and mushrooms on top. Drain pickled scallions and add on top. Drizzle with sauce and remaining sriracha to taste. Sprinkle with scallion greens"], "notes": "", "link": ""}, {"id": "2d3d8446-47ae-42f3-b5c6-5dc9a4887198", "slug": "lofthouse-sugar-cookies", "title": "Lofthouse Sugar Cookies", "contributor": "Camille Jackson", "relation": "Barrett & Mallory's friend from Ft. Drum", "tags": ["Desserts", "Breads & Baking", "Vegetarian"], "ingredients": ["3 c cake flour", "3 tsp baking powder", "½ tsp salt", "1 c (2 sticks) butter, room temp", "1 c sugar", "2 lg eggs", "2 TB sour cream", "1 tsp vanilla extract", "FROSTING: ½ c (1 stick) unsalted butter, softened", "FROSTING: 3 c confectioners sugar", "FROSTING: 3 TB milk", "FROSTING: 1 tsp vanilla", "FROSTING: Food coloring optional"], "steps": ["In medium bowl combine cake flour, baking powder, salt & set aside", "Using electric mixer cream together butter and sugar until light & fluffy", "Add in eggs one at a time stirring after each addition", "Stir in sour cream and vanilla until combined", "Gradually add in flour mixture combined", "Chill dough for at least 1 hour in fridge", "Preheat oven 350", "Line baking sheet with parchment paper", "Roll 3 TB dough into a ball", "Use flour on your hands if needed", "Place ball on baking sheet & flatten to about ½in thick, molding sides to keep round shape if necessary, 2in apart from each other", "Bake 10-12 minutes", "Cool for a few minutes on baking sheet & transfer to wire rack to cool completely", "FROSTING: Using an electric mixer combine butter, gradually add confectioners sugar, pour in milk, vanilla, blend on medium until fluffy, add food color if desired"], "notes": "Prep time 20 min, cook time 10 min. For shapes - roll out chilled dough ½in thick on well floured surface. Flour rolling pin & cut out to prevent sticking. Cut out desired shapes & place on parchment lined baking sheet. To define shapes use a cookie cutter after completely cooled.", "link": ""}, {"id": "b302b7dc-8d6f-4036-8bc0-c4f4541b9ba3", "slug": "lubia", "title": "Lubia", "contributor": "Karen Henze", "relation": "Barrett's Mom", "tags": ["Mains"], "ingredients": ["1 lb ground beef OR 1 lb cut up steak", "1 small onion (chopped largely)", "1 lg (28oz) red pack tomato sauce", "1 reg (15oz) hunt's whole tomatoes", "1 ½ tsp cinnamon", "1 tsp salt", "¼ tsp pepper", "3 cans cut green beans", "thin noodles & rice"], "steps": ["Put beef & onion in large pot (spray with pam) + small amount of butter - brown & drain", "Add tomatoes & tomato sauce (squish whole tomatoes in hands when adding to pot)", "Add cinnamon, salt, pepper, & cans of green beans including juice from cans", "Let cook 30 min", "Brown noodles in small fry pan w/ butter", "Add to water for cooking rice", "Cook rice as directed", "Serve sauce over cooked rice"], "notes": "", "link": ""}, {"id": "5c21819a-d5b6-4087-8426-4612e06afff1", "slug": "meat-loaf", "title": "Meat Loaf", "contributor": "Donna Henze", "relation": "Barrett's Grandma, Don's Mom", "tags": ["Mains"], "ingredients": ["1 lb ground meat", "2 eggs", "16 ritz crackers (crushed)", "½ c canned milk", "1 tsp salt", "⅛ tsp pepper", "2 tsp prepared mustard", "2 tsp ketchup", "onion flakes"], "steps": ["Mix all together, form into loaf, bake at 350° for 1 hr"], "notes": "Don doubles the recipe & uses half ground beef & half ground deer meat; he makes 3 loaves.", "link": ""}, {"id": "0898608e-8b4b-4e04-a4e7-9b80b03a6310", "slug": "meatball-mix", "title": "Meatball Mix", "contributor": "Suzonne Henze", "relation": "Barrett's Aunt, Don's sister", "tags": ["Mains", "Make-Ahead & Freezer"], "ingredients": ["4 lb lean ground beef", "4 eggs slightly beaten", "2 c dry bread crumbs", "½ c of finely chopped onion", "1 T salt", "2 T cornstarch", "¼ tsp pepper", "2 tsp worcestershire sauce"], "steps": ["Preheat oven to 400°", "Combine all ingredients in large bowl, blend well", "Shape into 1 in balls", "Place on ungreased baking sheets & bake 10-15 min, until browned", "Remove immediately & drain on paper towels", "When cooled, put about 30 meatballs each into 5 - 1 qt freezer bags", "Leaving half an inch space at top, seal & store in freezer"], "notes": "Use within 3 months.", "link": ""}, {"id": "0fda3020-034d-4f19-a050-81559e3b6d6a", "slug": "miniature-lady-locks", "title": "Miniature Lady Locks", "contributor": "Gerri Conti", "relation": "Mallory's MeMaw", "tags": ["Desserts", "Breads & Baking", "Vegetarian"], "ingredients": ["3 c flour (robin hood)", "1 tsp salt", "1.5 c cold water", "48 clothespins covered with nonstick foil", "1 - 3lb can crisco", "1 c flour + 1 c sugar (for rolling)", "FILLING: 1 stick butter (½ c)", "FILLING: 1 tsp vanilla", "FILLING: ¾ c crisco", "FILLING: 1 c sugar", "FILLING: ¾ c evaporated milk (shake!)", "powdered sugar, for serving"], "steps": ["Use large white coffee cup for measuring ingredients (a heaping measuring 1 cup)", "Mix flour, salt, and water to make a soft dough", "Knead til not sticky, flour wax paper, plop dough on and wrap up", "Refrigerate ½ hour", "Place dough on floured board, divide into 3 parts, roll each part 1/4in thick", "Using a spatula spread crisco thickly over entire dough (too much and the lady locks will float in grease when baking, too little and they'll stick)", "Fold dough like a man's handkerchief: up hotdog, down hotdog, right side in to center, left side to meet, then sandwich so ends are inside", "Repeat process for the remaining doughs, refrigerate each for 1 hour, repeat crisco process 3 times for each dough and refrigerate 1hr each time; after final crisco process, refrigerate overnight", "NEXT DAY: Roll each dough on a board covered with mixture of 1 c flour and 1 c sugar (mix in a bowl and sprinkle on the mat as needed, you'll need more)", "Roll dough out 1 section at a time, to about ¼in thick; might need to do half dough ball at a time, use smaller roller to thin cut pieces", "Cut into strips 4-5in long and ½in wide", "Wind strips around the foil covered clothespins", "Place them on ungreased cookie sheet ½ in apart, make sure ends are on bottom so they don't unfold", "Bake at 400 degrees for 10-15 min until lightly brown (Memaw cooks on bottom rack around 8 min until bottoms brown then moves to top rack for 3ish min)", "Remove from oven, as soon as possible remove clothespins with a slight twist of the pin. Do not twist the lady lock (Memaw used paper towels to protect her fingers)", "Cool and fill", "FILLING: Mix butter, vanilla, crisco, and sugar until thickened, slowly slowly slowly add the evaporated milk while the mixer is still going, mix it all for 10 min / until sugars dissolved", "Use to fill lady locks and sprinkle with powdered sugar before serving"], "notes": "Doubling recipe makes 306 or more than 25 doz — and we 4x'd the icing and still needed more. All this takes about 2.5-3 hours if you're doing it yourself. Wash clothespins every 4 times with a little soap, swoosh around, rinse with vinegar water to make sure all soap is off, dry in the oven so they're completely dry. Double the filling for a single recipe.\n\nPans: I saw Memaw spray her pans; it depends on the type of pans and whether you trust them. Another time she cut parchment paper onto her pizza pans.\n\nFilling: ¾ c crisco is not a typo (Mal says ¾, not ½).\n\nOld cookbook filling (Mallory says DON'T do this one anymore): cook a large cup of milk with 2 tsp cornstarch until thickened, then beat with a mixer.", "link": ""}, {"id": "e853a572-694c-462a-a723-e698b84eb183", "slug": "mom-s-butter-cookies", "title": "Mom's Butter Cookies", "contributor": "Joan Owens", "relation": "Barrett's Grandma", "tags": ["Desserts", "Breads & Baking", "Vegetarian"], "ingredients": ["1 c butter", "1 c sugar", "1 egg", "2 T cream or milk (lactaid milk)", "1 tsp vanilla", "1 T orange rind or peel", "1 tsp baking powder", "½ tsp baking soda", "½ tsp salt", "3 cups flour"], "steps": ["Cream butter - add sugar", "Cream well, blend in the egg & milk", "Blend in vanilla", "In another bowl mix dry ingredients", "Slowly add dry ingredients to butter mixture, mix well", "Chill dough", "Roll - cut w/ cookie cutters, place on ungreased cookie sheet", "Sprinkles", "Bake 5-7 min at 375°-400°"], "notes": "Makes about 5 dozen.", "link": ""}, {"id": "8ab2e434-b5a6-4fbf-bbe6-040788c1ff79", "slug": "oatmeal-raisin-cookies", "title": "Oatmeal Raisin Cookies", "contributor": "Karen Henze", "relation": "Barrett's Mom", "tags": ["Desserts", "Breads & Baking", "Vegetarian"], "ingredients": ["1 c butter or margarine", "1 c of firmly packed brown sugar", "½ c sugar", "2 eggs", "1 tsp vanilla", "1 ½ c all purpose flour", "1 tsp baking soda", "1 tsp cinnamon", "1 tsp salt", "3 cups quaker oats", "1 c raisins"], "steps": ["Preheat oven 350°", "Beat butter & sugar until creamy", "Add eggs & vanilla; beat well", "Combine flour, baking soda, cinnamon & salt - mix well into butter mixture", "Stir in oats & raisins; mix well", "Drop rounded tablespoonfuls onto ungreased cookie sheet", "Bake 10-12 min or until golden brown", "Cool 1 min on cookie sheet; remove to wire cooling rack"], "notes": "Makes 4 dozen. Bar pan cookies - press dough into the bottom of an ungreased 13x9 baking pan, bake 30-35 min at 350°.", "link": ""}, {"id": "0df48504-abb1-4324-bb1d-6ce11c28a17b", "slug": "one-dish-chicken-rice-bake", "title": "One-Dish Chicken & Rice Bake", "contributor": "Karen Henze", "relation": "Barrett's Mom (from Campbell's)", "tags": ["Mains", "Casseroles"], "ingredients": ["1 (10 ¾ oz) can of cream soup", "1 c water", "¾ c uncooked reg long grain white rice", "¼ tsp paprika", "¼ tsp pepper", "4 boneless chicken breast halves"], "steps": ["In 2 quart shallow baking dish, mix first 5 ingredients", "Top with chicken, season with additional paprika & pepper", "Cover & bake at 375° for 45 min or until done"], "notes": "Serves 4. Can be made with cream of chicken, celery, or mushroom soup.", "link": ""}, {"id": "eab90fb8-ddc9-4535-8597-293b74a011a2", "slug": "pan-cookies", "title": "Pan Cookies", "contributor": "Babe Senchok", "relation": "Barrett's Grama Henze's friend", "tags": ["Desserts", "Breads & Baking", "Vegetarian"], "ingredients": ["1 - 10oz jar of baker pastry filling (can use nut, apple, apricot etc)", "1 c butter", "1 c sugar", "2 cups flour", "2 egg yolks", "1 c chopped nuts"], "steps": ["Cream butter then add sugar, beat until fluffy", "Add egg yolks & blend well", "Slowly add flour and mix well, fold in nuts", "Grease 8x8 square pan", "Pat ½ of dough mixture in pan", "Cover with baker filling", "Pat the rest of dough mixture on wax paper", "Place over filling in pan & peel off wax paper", "Sprinkle over top with sugar", "Bake one hour at 325°", "Cool & cut into 1 in squares"], "notes": "", "link": ""}, {"id": "409e9cd2-7950-4e49-9f8f-992fd23d9dac", "slug": "pasta-salad", "title": "Pasta Salad", "contributor": "Maureen Conti", "relation": "Mallory's Mom", "tags": ["Appetizers", "Sides", "Salads"], "ingredients": ["spring pasta", "cucumber", "yellow/orange pepper", "tomato", "black olives", "broccoli", "pepperoni", "sharp cheddar cheese", "mccormick salad supreme seasoning", "wishbone italian salad dressing"], "steps": ["Chop everything, combine, dress and chill"], "notes": "", "link": ""}, {"id": "6062b83f-5462-4907-b34a-6233a19b0d73", "slug": "pesto-chicken", "title": "Pesto Chicken", "contributor": "Hanna", "relation": "Mallory's cousin", "tags": ["Mains", "Make-Ahead & Freezer"], "ingredients": ["1 pkg (16oz) penne pasta", "6 cups cubed cooked chicken", "4 cups shredded italian cheese blend", "3 cups fresh baby spinach", "1 can (15oz) crushed tomatoes", "1 jar (15oz) alfredo sauce", "1 ½ cups 2% milk", "1 jar (8.1oz) prepared pesto", "½ cup seasoned bread crumbs", "½ cup grated parm cheese", "1 TB olive oil"], "steps": ["Cook pasta according to package directions", "In large bowl combine chicken, cheese blend, spinach, tomatoes, alfredo sauce, milk, pesto", "Drain pasta & add to chicken mixture, toss to coat", "Transfer to 2 greased 8in square baking dishes", "In small bowl combine bread crumbs, parm cheese, oil & sprinkle over casseroles", "Bake 350 40-45min / til bubbly"], "notes": "Freeze: up to 3 months, thaw in fridge overnight, remove 30min before baking, 350 for 50-60min / til bubbly.", "link": ""}, {"id": "c5e8b654-f757-48f6-b78c-e8918f862a16", "slug": "pork-pepperoni-spaghetti-sauce", "title": "Pork & Pepperoni Spaghetti Sauce", "contributor": "Kerri Cole", "relation": "Mallory's aunt", "tags": ["Sauces & Dressings", "Mains", "Make-Ahead & Freezer"], "ingredients": ["3.5 lb pork (country style spareribs/boneless spareribs, all pork CITY CHICKEN)", "1.5 lb pepperoni (buy in sticks — hormel brand very greasy — peel & cube it, OR better yet get your deli to cut ¼ to ½ in slices from solid larger deli-sticks)", "6 large jars of Ragu", "garlic (jarred or fresh — a lot)", "olive oil", "basil", "oregano", "sugar"], "steps": ["Cube (quartered cubes) & brown pork in its own skillet & lightly brown pepperoni in a separate skillet (pork doesn't have to be cooked entirely, it will continue in sauce)", "Save drippings from pork & maybe a little from pepperoni for flavoring; split both meats in two pans & some flavorings", "Brown your favorite amount of jarred or fresh garlic in olive oil in large sauce-pot", "Once garlic's browned & very smelly, add meats & pork drippings", "Add each jar of sauce then fill each jar with about 1in of water (to rinse the jar & dump it in too)", "Stir to combine", "Sprinkle or squeeze basil, oregano, & sprinkle a light layer of sugar (quantities to your liking — start with a thin layer of each dried herb, or 2 inches if paste type of herb)", "Bring all of this to almost a boil, reduce heat and very low simmer a few hours", "Just before simmering, you'll see how greasy the sauce has become from the cooked pepperoni; if you like a little more flavoring add a bit of the pepperoni drippings"], "notes": "Frozen: when bagging to freeze, strain out all the meats first, portion the sauce into as many freezer bags as you want, then distribute the meat evenly. Be sure to have some awesome bread on hand for constant taste testing.", "link": ""}, {"id": "957d0398-4f47-49ca-b8b2-bee291c7421b", "slug": "potato-sticks", "title": "Potato Sticks", "contributor": "Joan Owens Waxman", "relation": "Barrett's Aunt, Karen's sister", "tags": ["Sides", "Vegetarian"], "ingredients": ["potatoes", "butter or margarine, melted", "½ c bread crumbs", "½ c parmesan cheese"], "steps": ["Combine bread crumbs & cheese", "Peel potatoes, cut into quarters & each quarter into 3rds", "Dip potatoes into melted butter", "Then roll in combined crumbs & cheese", "Place in single layers on shallow pan", "Bake at 400° for 35-40 min"], "notes": "", "link": ""}, {"id": "59d9ebab-827e-49d8-8e87-2e3f0ddd5c95", "slug": "pumpkin-cookies-w-frosting", "title": "Pumpkin Cookies w/ Frosting", "contributor": "Debbie Owens", "relation": "Barrett's Aunt, Karen's sister-in-law", "tags": ["Desserts", "Breads & Baking", "Vegetarian"], "ingredients": ["2 c sifted flour", "1 tsp baking soda", "1 tsp baking powder", "1 tsp cinnamon", "½ tsp salt", "½ c nuts (optional)", "½ c raisins (optional)", "1 c shortening", "1 c sugar", "1 can of pumpkin", "1 egg", "1 tsp vanilla", "FROSTING: 3 T butter, 4 T milk (lactaid), ½ c packed brown sugar, 1 cup sifted powdered sugar, ¾ tsp vanilla"], "steps": ["Sift together flour, soda, powder, cinnamon, salt in a bowl", "In another bowl cream together shortening & sugar", "Add pumpkin & egg, beat well, add flour mixture all at once & stir to form smooth batter", "Add nuts, raisins, & vanilla", "Drop by teaspoonfuls on greased baking sheets", "Bake 350° 10-12 min", "FROSTING: Heat butter, milk and brown sugar in pan to boil - boil 2 mins, stir constantly, cool slightly & stir in 1 cup sifted powdered sugar + ¾ tsp vanilla, frost cooled cookies"], "notes": "", "link": ""}, {"id": "777c6363-a6ec-4415-8541-6168a24b2e2e", "slug": "rice-pudding", "title": "Rice Pudding", "contributor": "Karen Henze", "relation": "Barrett's Mom", "tags": ["Desserts", "Vegetarian"], "ingredients": ["3 slightly beaten eggs", "2 c milk", "1 ½ c cooked rice", "½ c sugar", "½ c raisins", "1 tsp vanilla", "ground cinnamon"], "steps": ["Mix first 6 ingredients in a bowl", "Pour into 1 ½ quart baking dish", "Bake at 325° for 25 minutes", "Stir, sprinkle over top with cinnamon & continue baking 20-25 more minutes", "Serve warm or cold"], "notes": "", "link": ""}, {"id": "954ba4fd-51f2-47e0-9bae-832a20af3eae", "slug": "salmon-with-lemon-piccata-butter", "title": "Salmon with Lemon Piccata Butter", "contributor": "Emily Conti", "relation": "Mallory's Sister (via Home Chef)", "tags": ["Mains", "Seafood"], "ingredients": ["¼ oz capers", "1 lemon", "2 zucchinis", "2 cloves garlic", "4 oz grape tomatoes", ".6 oz butter", "1 oz grated parmesan", "Seasoned Croutons", "salmon fillets", "olive oil, salt, pepper"], "steps": ["Preheat oven to 400°", "Using a peeler, shave zucchini into long thin ribbons", "Coarsely crush croutons", "Halve lemon into wedges", "Coarsely chop capers", "Halve tomatoes", "Mince garlic", "Pat salmon dry and season flesh side with ¼ tsp salt and pinch of pepper", "Pan over medium heat, add 2tsp olive oil, add salmon skin side up, sear for 2-4 min", "Put salmon on baking sheet, skin side down, roast for 7-10min to 145° internal temp", "Cook zucchini stripes with 2tsp olive oil, add tomatoes, garlic, salt and ¼ cup water", "Bring to simmer, stir occasionally 2-3 min", "Stir in ½ parm cheese", "Make the lemon piccata butter — combine capers, butter, and ½ tsp lemon juice, mix and set aside", "Plate salmon, veggies next to it, and butter mix on top, enjoy!"], "notes": "", "link": ""}, {"id": "c07f10da-f324-4d48-9ea1-b4d602dd1f6f", "slug": "scalloped-potatoes", "title": "Scalloped Potatoes", "contributor": "Karen Owens Henze", "relation": "Barrett's Mom", "tags": ["Sides", "Vegetarian"], "ingredients": ["¼ c chopped onions (I don't use them)", "¼ c butter", "¼ c all purpose flour", "2 ½ c milk (I use lactaid)", "5 large potatoes (peeled & sliced), 5 cups", "¾ c shredded american cheese (optional)", "1 ½ tsp salt", "⅛ tsp pepper"], "steps": ["Melt butter in large sauce pan", "Cook onions until tender in butter", "Stir in flour, 1 ½ tsp salt & ⅛ tsp pepper, add milk", "Cook & stir until thickened & bubbly", "Cook & stir 1-2 minutes more", "Remove from heat", "Place ½ potatoes in a greased 2 quart casserole", "Cover w/ half of the sauce", "Repeat layers", "Bake covered at 350° for 45 min", "Stir once", "Bake uncovered for another 30 min or until potatoes are done"], "notes": "Cheese scallops - add ¾ c cheese to sauce before removing from heat - stir into sauce til melted.", "link": ""}, {"id": "90c2deef-4b7e-4ef0-ae4d-e725bca91358", "slug": "shrimp-or-crab-goat-cheese-stuffed-mushrooms", "title": "Shrimp or Crab & Goat Cheese Stuffed Mushrooms", "contributor": "Maureen Conti", "relation": "Mallory's Mom", "tags": ["Appetizers", "Seafood"], "ingredients": ["1 log garlic & herb goat cheese", "1 c shrimp/crab - chopped", "3 T breadcrumbs", "1 tsp lemon juice", "pinch of dill - to garnish", "mushrooms - stemmed"], "steps": ["Mix all ingredients", "Stuff", "Bake 15-20 min"], "notes": "", "link": ""}, {"id": "db137984-de79-45f1-b86a-34225f0d2c7a", "slug": "slow-cooker-pepper-steak", "title": "Slow-Cooker Pepper Steak", "contributor": "Hanna", "relation": "Mallory's cousin", "tags": ["Mains", "Slow Cooker", "Make-Ahead & Freezer"], "ingredients": ["1 beef top round roast (3lb)", "1 large onion, halved & sliced", "1 large green pepper, cut into ½in strips", "1 large sweet red pepper, cut into ½in strips", "1 cup water", "4 garlic cloves, minced", "⅓ cup cornstarch", "½ cup reduced-sodium soy sauce", "2 tsp sugar", "2 tsp ground ginger", "8 cups hot cooked brown rice"], "steps": ["Place roast, onion, pepper in 5-qt slow cooker, add water & garlic, cook uncovered on low til meat's tender 6-8hr", "Remove beef to cutting board, transfer veggies and cooking juices to large saucepan, bring to boil", "In small bowl mix cornstarch, soy sauce, sugar, ginger til smooth", "Stir in veggie mixture, return to boil, stirring constantly, cook & stir til thickened 1-2min", "Cut beef into slices, stir gently into sauce; heat through, serve with rice"], "notes": "Freeze: freeze cooled beef mixture in freezer containers, partially thaw in fridge overnight. Heat through in saucepan stirring occasionally, add a little water if needed.", "link": ""}, {"id": "85a714c7-710b-49d8-b374-c524785bbd8b", "slug": "spinach-artichoke-dip", "title": "Spinach Artichoke Dip", "contributor": "Rachel Cole", "relation": "Mallory's cousin-in-law", "tags": ["Appetizers", "Vegetarian"], "ingredients": ["8 oz cream cheese", "16 oz sour cream", "1 stick (1/2 C) butter", "10 oz frozen chopped spinach, thawed and squeezed to remove excess liquid (or 1 bag fresh spinach steamed stove top with a tbsp of water)", "14 oz Marinated Artichoke Hearts", "1 ½ C shredded Parmesan cheese", "1 TBSP chopped garlic"], "steps": ["Combine all ingredients and heat until melted and bubbly"], "notes": "", "link": ""}, {"id": "01796a8b-73d6-47ea-82f9-e65c3b59810d", "slug": "spring-pasta-salad", "title": "Spring Pasta Salad", "contributor": "Karen Owens Henze", "relation": "Barrett's Mom", "tags": ["Appetizers", "Sides", "Salads", "Vegetarian"], "ingredients": ["1 lb of cooked pasta (springs)", "8 oz wish bone italian salad dressing", "3-4 T of mccormick salad supreme seasoning", "2 tomatoes", "1 lg cucumber", "pieces of broccoli", "shredded cheddar cheese", "shredded mozzarella cheese"], "steps": ["Peel & dice cucumber", "Clean & dice tomato", "Wash broccoli & break into small pieces", "Combine all ingredients, stir and chill", "Stir well before serving"], "notes": "", "link": ""}, {"id": "592814e1-db10-41cd-896e-063b1943d496", "slug": "sticky-buns", "title": "Sticky Buns", "contributor": "Kerri Cole", "relation": "Mallory's aunt", "tags": ["Desserts", "Breakfast", "Breads & Baking", "Vegetarian"], "ingredients": ["Crisco, for greasing", "½ cup of raisins", "½ cup crushed walnuts or pecans", "14-16 frozen Rhodes yeast balls (usually come in 36 count bags)", "One package butterscotch pudding - NOT Instant", "½ cup brown sugar", "1 teaspoon cinnamon", "1 stick butter, melted"], "steps": ["Thoroughly grease Bundt pan with Crisco", "Sprinkle in raisins and nuts", "Place frozen yeast balls to fill the bottom of your Bundt pan with one single layer", "Whisk together the butterscotch pudding, brown sugar and cinnamon", "Sprinkle that mixture evenly over the dough balls", "Melt one stick of butter and pour it evenly over top", "Cover loosely w/ wax paper or parchment paper. If wax paper, spray w/ Pam", "Let rise overnight", "Bake at 350 for approximately 30 minutes or until golden brown"], "notes": "", "link": ""}, {"id": "413b6d2a-e65c-4888-8cd0-32da2554f695", "slug": "stuffed-cabbage", "title": "Stuffed Cabbage", "contributor": "Aunt Jeanne", "relation": "Barrett's great aunt, Nunny's sister-in-law", "tags": ["Mains"], "ingredients": ["2 lg cabbage heads", "3 lbs hamburger meat", "3-4 eggs", "2 cups raw rice", "mrs dash 2-3 t", "salt, pepper, parsley, onion powder, garlic, paprika", "2 large cans tomato sauce", "2 large cans whole or diced tomatoes or stewed tomatoes"], "steps": ["Boil cabbage heads, cut out core", "Cook til fork can go in easily, drain", "Rinse in cold water to handle easily", "Separate all leaves, judge amount of meat for size of leaves", "Don't fill to edge of leaf", "Get meat about 1-2 inches up on cabbage", "Lift bottom layer over meat, bring edges in and roll up to top", "Pour sauce in pot, layer rolled leaves, top with whole tomatoes & cut up thin slices of cabbage & layer on top", "Cover pot, cook to boil, then to low-med 1 ½ - 2 hours"], "notes": "Season for your taste, eliminate what you don't like. The slower & longer it cooks, the better it tastes.", "link": ""}, {"id": "334991fe-1b67-49a2-9a76-39db70e7e2b1", "slug": "stuffed-pepper-or-zucchini", "title": "Stuffed Pepper or Zucchini", "contributor": "Karen Henze", "relation": "Barrett's Mom", "tags": ["Mains"], "ingredients": ["green peppers, cut in halves (or hollowed zucchini halves)", "1 ½ lb ground beef", "1 ½ c uncooked rice", "salt & pepper", "1 - 15oz can diced tomatoes", "2 - 10 ¾ oz cans tomato soup", "1 - 15oz tomato sauce", "oregano", "basil", "sugar"], "steps": ["Rinse tomato soup cans w/ water", "Combine beef w/ rice in bowl", "Salt & pepper - mix thoroughly", "Combine all other ingredients in large bowl", "Stuff pepper halves or zucchini halves with meat-rice mixture", "Place in deep baking dish", "Cover with tomato mixture", "350° oven, cover, bake 1 hour", "Uncover & bake 30 more min"], "notes": "", "link": ""}, {"id": "b4546be3-770f-4f4e-8082-1766480ed797", "slug": "stuffing", "title": "Stuffing", "contributor": "Karen Owens Henze", "relation": "Barrett's Mom", "tags": ["Sides", "Vegetarian"], "ingredients": ["loaf of bread", "celery flakes", "parsley flakes", "2 eggs", "1 T milk (I use lactaid)", "1 T poultry seasoning", "5 stalks of celery", "butter"], "steps": ["Chop celery into very small pieces, saute in butter until tender", "In large bowl break bread into small pieces, sprinkle celery and parsley flakes and poultry seasoning over bread", "Then, egg & milk blend thru", "Finally add cooked celery mix throughout", "Cook inside a chicken or rolled up instead"], "notes": "", "link": ""}, {"id": "76e4124e-2258-495e-beb4-bb3f04161003", "slug": "the-original-impossible-quiche", "title": "The Original Impossible Quiche", "contributor": "Hanna", "relation": "Mallory's cousin", "tags": ["Mains", "Breakfast", "Make-Ahead & Freezer"], "ingredients": ["12 bacon strips, cooked to a crisp, drained, crumbled", "1 cup (4oz) shredded cheese (swiss)", "⅓ cup onion, diced", "4 eggs", "½ tsp salt", "⅛ tsp ground pepper", "2 cup milk", "1 cup bisquick"], "steps": ["Preheat oven 400", "Lightly grease 10in pie plate", "Sprinkle bacon, cheese, onion (in that order) evenly over the bottom of the pie plate", "In a bowl, beat eggs w s&p", "Add milk to egg mixture until stir", "Add bisquick and beat until smooth", "Pour bisquick mixture over ingredients in pie plate", "Bake 35min (toothpick clean)", "Let cool on wire rack 15min"], "notes": "Yield 4-6 servings.", "link": ""}, {"id": "7f335147-3b78-4cf7-a89a-66df35615b45", "slug": "tortellini-soup", "title": "Tortellini Soup", "contributor": "Emily Conti", "relation": "Mallory's sister", "tags": ["Mains", "Soups & Stews", "Vegetarian"], "ingredients": ["1 TB olive oil", "1 TB butter", "1 onion diced", "2 garlic cloves minced", "pinch crushed red pepper flakes to taste", "¼ c all purpose flour", "3 c veg broth", "14.5 oz can diced tomatoes", "8 oz tomato sauce", "½ tsp dried basil", "1 tsp Italian seasoning", "S&P to taste", "8 oz cheese tortellini (fridge kind)", "½ c freshly grated parm cheese", "1 ½ c fresh spinach leaves (packed)", "½ c heavy cream", "¼ c fresh basil leaves chopped"], "steps": ["Add oil & butter to large saucepan, med heat", "Once melted, add onion & cook 5 min", "Add garlic, stir in flour & cook another min", "Add veg broth, diced tomatoes, tomato sauce, Italian seasoning, dried basil, s&p (taste & adjust)", "Bring to gentle boil & add tortellini, cook a few min / til tender", "Remove from heat & stir in spinach, parm, & cream", "Add chopped basil, serve warm"], "notes": "Also see: https://www.passionforsavings.com/tortellini-soup-recipe/ (Rascal's version)", "link": "https://tastesbetterfromscratch.com/creamy-tomato-and-spinach-tortellini-soup/"}, {"id": "aa7dc457-355f-4b6d-a772-6be322f5fd51", "slug": "tortilla-chicken-and-acorn-squash", "title": "Tortilla Chicken and Acorn Squash", "contributor": "Emily Conti", "relation": "Mallory's Sister (via Home Chef)", "tags": ["Mains"], "ingredients": ["1 acorn squash", "2oz shredded cheddar cheese", "2oz sour cream", "1 tsp chipotle seasoning", "¼ oz cilantro", "1 jalapeno pepper", "½ oz tortilla strips", "13oz boneless chicken breast", "olive oil, salt, pepper"], "steps": ["Make several large slits in acorn squash with a knife. Microwave on high until easily pierced with a fork, 3-5 min. Trim ends and halve from pole to pole. Use a spoon to scoop out strings and seeds. Cut halves into half-inch slices", "Halve jalapeno lengthwise, seed, remove ribs, and thinly slice. Wash hands and cutting boards after", "Coarsely crush tortilla strips. Coarsely chop cilantro. Pat chicken breasts dry, and season both sides with salt and pepper", "Place acorn squash on baking sheet, drizzle olive oil, salt and chipotle seasoning, roast in hot oven (450°) for 15min", "Sear chicken in a medium pan over medium high heat, add 1tsp olive oil and add chicken to hot pan, cook 2-3min per side. Remove from the burner. While chicken sears, combine cheese, jalapeno, crushed tortilla strips and olive oil in a mixing bowl. Set aside", "Finish the chicken - transfer chicken to the empty side of the baking sheet, cover chicken with tortilla topping, pressing gently to adhere. Roast until cheese melts, acorn squash is tender, and chicken reaches a min temp of 165°", "In another mixing bowl, combine sour cream, 1tsp water, and a pinch of salt"], "notes": "", "link": ""}, {"id": "a1e8a1e3-34c5-4ffe-9829-4866c9c4750b", "slug": "tortillas", "title": "Tortillas", "contributor": "Camille Jackson", "relation": "Mallory & Barrett's friend from Ft. Drum", "tags": ["Sides", "Breads & Baking", "Make-Ahead & Freezer", "Vegetarian"], "ingredients": ["3 c flour", "1 tsp salt", "1 tsp baking powder", "⅓ c olive oil (veg or neutral)", "1 c warm water"], "steps": ["Combine flour, salt, baking powder with spoon/spatula - mix", "Make a well & add oil & water - mix from bottom up - mix until shaggy", "Knead on flour surface 1-2min until smooth", "Divide into 1/16, coat each with flour & form into balls, then flatten with palm", "Cover & rest for 15m-2hr", "Heat large pan med heat, roll each to a 6-7in diameter, lightly floured", "Don't let dough touch", "Cook each 45s-1m on first side - few pale brown spots/uncooked side bubbly - flip and cook 15-20s", "Stack on top of one another"], "notes": "Store: 1w fridge or freezer - separating each one, 24hr room temp.", "link": ""}, {"id": "8b3b7bce-803f-46ed-aec5-80babf5120c1", "slug": "tuna-tempter", "title": "Tuna Tempter", "contributor": "Karen Henze", "relation": "Barrett's Mom", "tags": ["Mains", "Casseroles", "Seafood"], "ingredients": ["½ c chopped celery", "2 T butter or margarine", "1 can (10 ½ oz) cream of celery or mushroom soup", "1 soup can of milk (I use lactaid)", "1 can tuna", "8 oz bag of egg noodles", "¼ c bread crumbs"], "steps": ["Cook celery in butter until tender, blend in soup & milk then add tuna", "Meanwhile cook noodles as directed, drain, combine everything in 2 quart casserole dish", "Top with bread crumbs & dabs of butter", "Bake covered at 350° for 25-30 min"], "notes": "", "link": ""}, {"id": "d928d5f0-0da6-40a0-be98-7dd50f95a444", "slug": "tuscan-sausage-pepper-spaghetti", "title": "Tuscan Sausage & Pepper Spaghetti", "contributor": "Emily Conti", "relation": "Mallory's Sister (via Hello Fresh)", "tags": ["Mains"], "ingredients": ["1 yellow onion", "1 bell pepper", "½ oz parsley", "18oz italian pork sausage", "2 TBSP tuscan heat spice", "12oz spaghetti", "28oz diced tomato", "2 chicken stock concentrate", "½ cup parm cheese"], "steps": ["Bring water to a boil, wash and dry all produce, halve, peel and thickly slice onion. Halve, core and thinly slice bell pepper into strips. Mince parsley. Remove sausage from casing; discard casing", "Heat a large drizzle of oil in a large pan over medium-high heat. Add onion, bell pepper, and half the tuscan heat spice. Cook stirring, until slightly softened 3-4 min", "Add sausage and another drizzle of oil to the pan. Cook, breaking up meat into pieces, until browned and cooked through, 4-6 min", "Cook pasta 9-11 min. Reserve 1 cup of pasta cooking water, then drain the rest", "Once sausage is cooked through, add diced tomatoes to the pan. Season with salt, pepper, and remaining tuscan heat spice. Bring to a boil, then lower heat and let simmer while spaghetti cooks. After you've drained spaghetti, stir stock concentrate and ¾ cup reserved pasta cooking water into the pan. Continue simmering until slightly reduced 1-2 min", "Add spaghetti to pan; toss to coat. Stir 1TBSP butter, half the parsley, half the parm. Season with salt and pepper"], "notes": "", "link": ""}, {"id": "504e29b5-cac2-4b3d-bcc7-02507c16dedb", "slug": "veggie-dip", "title": "Veggie Dip", "contributor": "Karen Henze", "relation": "Barrett's Mom", "tags": ["Appetizers", "Vegetarian"], "ingredients": ["2 - 16oz sour cream", "2 c mayo", "4 T parsley flakes", "4 T minced onions", "4 T dill weed", "4 T seasoned salt"], "steps": ["Mix and blend together", "Chill"], "notes": "", "link": ""}, {"id": "6eb22215-1036-4673-8332-4a04730bcaed", "slug": "zucchini-bread-don-s", "title": "Zucchini Bread (Don's)", "contributor": "Don Henze", "relation": "Barrett's Dad", "tags": ["Desserts", "Breakfast", "Breads & Baking", "Vegetarian"], "ingredients": ["3 eggs", "1 c oil", "2 tsp vanilla", "2 c sugar", "2 c grated zucchini", "2 ½ c flour", "2 tsp baking soda", "½ tsp baking powder", "1 tsp salt", "3 tsp cinnamon", "1 c raisins", "1 c chopped nuts"], "steps": ["Mix together eggs, oil, vanilla, sugar and zucchini in a bowl", "In another bowl combine flour, baking soda, baking powder, salt, cinnamon, raisins & nuts", "Hand mix dry ingredients into wet ingredients", "Pour into 2 greased + floured loaf pans", "Bake at 350° for 1 hr"], "notes": "Best if cut the next day.", "link": ""}, {"id": "f1359900-9d40-4ea0-b6f5-db56eda989a9", "slug": "zucchini-bread-maureen-s", "title": "Zucchini Bread (Maureen's)", "contributor": "Maureen Conti", "relation": "Mallory's Mom", "tags": ["Desserts", "Breakfast", "Breads & Baking", "Vegetarian"], "ingredients": ["3 eggs", "1 c oil", "2 c sugar", "1 T vanilla", "2 c zucchini, grated", "3 tsp cinnamon", "1 T baking soda", "¼ T baking powder", "½ c raisins/nuts"], "steps": ["Mix eggs, oil, sugar and vanilla", "Add zucchini, cinnamon, baking soda, baking powder and raisins/nuts", "Bake at 325 for 60min, toothpick test", "9x13 or 2 loaf"], "notes": "", "link": ""}, {"id": "8ff30b6f-db1f-49d0-b0ed-053be6f8f367", "slug": "zucchini-squares-apple-pie", "title": "Zucchini Squares (Apple Pie)", "contributor": "Fran Fassbach", "relation": "Barrett's childhood neighbor", "tags": ["Desserts", "Breads & Baking", "Vegetarian"], "ingredients": ["FILLING: 8 c sliced zucchini", "FILLING: ⅔ c of lemon juice", "FILLING: 1 c of sugar", "FILLING: 1 tsp cinnamon", "CRUMB: 4 c flour", "CRUMB: 2 c sugar", "CRUMB: ½ tsp salt", "CRUMB: 3 sticks of margarine"], "steps": ["Mix together flour, sugar, salt & margarine like pie dough", "Set aside ½ cup (to be added to filling)", "Press half of dough mixture into a 13x9 inch pan", "Bake 10 min at 375°", "Peel & slice zucchini", "Remove seeds - slice to make 8 c", "Cook in lemon juice until tender", "Add sugar and cinnamon, simmer one min", "Add ½ c reserved crumb mixture", "Set aside to cool", "Place cooled zucchini mixture on crumbs in pan", "Spread evenly, add rest of crumb mixture over top", "Bake an additional 35 min at 375° or until golden brown"], "notes": "Grease + flour pan.", "link": ""}], "courses": ["Appetizers", "Mains", "Sides", "Desserts", "Breakfast", "Soups & Stews", "Salads", "Sauces & Dressings", "Snacks", "Breads & Baking", "Casseroles"], "styles": ["Vegetarian", "Seafood", "Slow Cooker", "Make-Ahead & Freezer", "Party & Holiday"]}</script>
+<script>
+(function () {
+  "use strict";
+  var DATA = JSON.parse(document.getElementById("data").textContent);
+  var recipes = DATA.recipes;
+  var COURSES = DATA.courses, STYLES = DATA.styles;
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function norm(s) {
+    return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+  function byline(r) {
+    if (!r.contributor) return "";
+    return r.contributor + (r.relation ? " · " + r.relation : "");
+  }
+
+  function prep(r) {
+    r.hay = norm([r.title, r.contributor, r.relation, (r.ingredients || []).join(" "), r.notes, r.tags.join(" ")].join(" "));
+  }
+  recipes.forEach(prep);
+
+  var state = { q: "", tags: new Set(), who: "" };
+
+  function fillPeople() {
+    $("tagline").textContent = recipes.length + " recipes from the people who make them best.";
+    var people = {}, sel = $("who"), keep = sel.value;
+    recipes.forEach(function (r) { if (r.contributor) people[r.contributor] = (people[r.contributor] || 0) + 1; });
+    while (sel.options.length > 1) sel.remove(1);
+    Object.keys(people).sort().forEach(function (p) {
+      var o = document.createElement("option");
+      o.value = p; o.textContent = p + " (" + people[p] + ")";
+      sel.appendChild(o);
+    });
+    sel.value = people[keep] ? keep : "";
+    state.who = sel.value;
+  }
+  fillPeople();
+
+  function makeChips(el, list) {
+    list.forEach(function (t) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip" + (t === "Vegetarian" ? " veg" : "");
+      b.dataset.tag = t; b.setAttribute("aria-pressed", "false");
+      b.innerHTML = esc(t) + '<span class="n"></span>';
+      b.addEventListener("click", function () {
+        if (state.tags.has(t)) state.tags.delete(t); else state.tags.add(t);
+        render();
+      });
+      el.appendChild(b);
+    });
+  }
+  makeChips($("courses"), COURSES);
+  makeChips($("styles"), STYLES);
+
+  function matches(r, ignoreTag) {
+    if (state.who && r.contributor !== state.who) return false;
+    var ok = true;
+    state.tags.forEach(function (t) { if (t !== ignoreTag && r.tags.indexOf(t) < 0) ok = false; });
+    if (!ok) return false;
+    if (state.q) {
+      var words = norm(state.q).split(/\s+/).filter(Boolean);
+      for (var i = 0; i < words.length; i++) if (r.hay.indexOf(words[i]) < 0) return false;
+    }
+    return true;
+  }
+
+  function visible() { return recipes.filter(function (r) { return matches(r); }); }
+
+  function render() {
+    var list = visible();
+    var grid = $("grid");
+    grid.innerHTML = list.map(function (r) {
+      return '<button type="button" class="card" data-slug="' + esc(r.slug) + '">' +
+        "<h2>" + esc(r.title) + "</h2>" +
+        (r.contributor ? '<div class="by">' + esc(byline(r)) + "</div>" : "") +
+        '<div class="tags">' + r.tags.map(function (t) {
+          return '<span class="tag' + (t === "Vegetarian" ? " veg" : "") + '">' + esc(t) + "</span>";
+        }).join("") + "</div></button>";
+    }).join("");
+    $("empty").hidden = list.length > 0;
+    $("count").textContent = list.length === recipes.length
+      ? "All " + recipes.length + " recipes"
+      : "Showing " + list.length + " of " + recipes.length;
+    $("clear").hidden = !(state.tags.size || state.q || state.who);
+
+    // Chip states and counts: how many you'd see if you toggled this tag on
+    document.querySelectorAll(".filters .chip").forEach(function (b) {
+      var t = b.dataset.tag, on = state.tags.has(t);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      var n = recipes.filter(function (r) { return matches(r, t) && r.tags.indexOf(t) >= 0; }).length;
+      b.querySelector(".n").textContent = n;
+      b.disabled = !on && n === 0;
+    });
+  }
+
+  $("grid").addEventListener("click", function (e) {
+    var c = e.target.closest(".card");
+    if (c) location.hash = "#/" + c.dataset.slug;
+  });
+  $("q").addEventListener("input", function () { state.q = this.value; render(); });
+  $("who").addEventListener("change", function () { state.who = this.value; render(); });
+  $("clear").addEventListener("click", function () {
+    state.tags.clear(); state.q = ""; state.who = "";
+    $("q").value = ""; $("who").value = ""; render();
+  });
+  $("surprise").addEventListener("click", function () {
+    var list = visible();
+    if (!list.length) return;
+    location.hash = "#/" + list[Math.floor(Math.random() * list.length)].slug;
+  });
+
+  // Recipe view
+  var SECTION = /^([A-Z][A-Z &'\-]{2,}):\s*(.*)$/;
+  function ingredientsHTML(items) {
+    var out = "", open = false, current = null, idx = 0;
+    items.forEach(function (line) {
+      var m = SECTION.exec(line), head = null, text = line;
+      if (m) { head = m[1].trim(); text = m[2]; }
+      if (head && head !== current) {
+        if (open) out += "</ul>";
+        out += "<h3>" + esc(head.charAt(0) + head.slice(1).toLowerCase()) + "</h3>";
+        out += '<ul class="ingredients">'; open = true; current = head;
+      } else if (!open) {
+        out += '<ul class="ingredients">'; open = true;
+      }
+      if (!text) return;
+      idx++;
+      out += '<li><label><input type="checkbox"><span>' + esc(text) + "</span></label></li>";
+    });
+    if (open) out += "</ul>";
+    return out;
+  }
+
+  var lastScroll = 0;
+  function show(slug, quiet) {
+    var i = recipes.findIndex(function (r) { return r.slug === slug; });
+    if (i < 0) { if (!quiet) closeRecipe(); return; }
+    if (!quiet && !document.body.classList.contains("reading")) lastScroll = window.scrollY;
+    var r = recipes[i];
+    var html = "<h1>" + esc(r.title) + "</h1>";
+    if (r.contributor) html += '<div class="by">' + esc(byline(r)) + "</div>";
+    html += '<div class="tags">' + r.tags.map(function (t) {
+      return '<span class="tag' + (t === "Vegetarian" ? " veg" : "") + '">' + esc(t) + "</span>";
+    }).join("") + "</div>";
+    if (r.ingredients && r.ingredients.length) {
+      html += "<h2>Ingredients</h2>" + ingredientsHTML(r.ingredients) +
+        '<p class="hint">Tap an ingredient to check it off.</p>';
+    }
+    if (r.steps && r.steps.length) {
+      html += '<h2>Directions</h2><ol class="steps">' + r.steps.map(function (s) {
+        return "<li>" + esc(s) + "</li>";
+      }).join("") + "</ol>";
+    }
+    if (r.notes) html += '<h2>Notes</h2><div class="notes">' + esc(r.notes) + "</div>";
+    if (r.link && /^https?:\/\//i.test(r.link)) {
+      html += '<h2>Original source</h2><p><a href="' + esc(r.link) + '" target="_blank" rel="noopener noreferrer">' + esc(r.link) + "</a></p>";
+    }
+    $("detail").innerHTML = html;
+
+    var prev = recipes[(i - 1 + recipes.length) % recipes.length];
+    var next = recipes[(i + 1) % recipes.length];
+    $("prev").textContent = "← " + prev.title; $("prev").dataset.slug = prev.slug;
+    $("next").textContent = next.title + " →"; $("next").dataset.slug = next.slug;
+
+    if (quiet) return;
+    document.body.classList.add("reading");
+    document.title = r.title + " · Family Recipes";
+    window.scrollTo(0, 0);
+    $("back").focus({ preventScroll: true });
+    loadTalk(r);
+  }
+  function closeRecipe() {
+    var was = document.body.classList.contains("reading");
+    document.body.classList.remove("reading");
+    document.title = "Family Recipes";
+    if (was) window.scrollTo(0, lastScroll);
+  }
+  function route() {
+    var m = /^#\/(.+)$/.exec(location.hash);
+    if (m) show(decodeURIComponent(m[1])); else closeRecipe();
+  }
+  $("back").addEventListener("click", function () {
+    if (history.length > 1 && /^#\//.test(location.hash)) history.back();
+    else location.hash = "";
+  });
+  $("print").addEventListener("click", function () { window.print(); });
+  ["prev", "next"].forEach(function (id) {
+    $(id).addEventListener("click", function () { location.hash = "#/" + this.dataset.slug; });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !document.getElementById("share").open && document.body.classList.contains("reading")) $("back").click();
+  });
+  window.addEventListener("hashchange", route);
+
+  /* ---------- Live connection (works offline without it) ---------- */
+  var API = "https://uozjhmaqaxjbytywdvds.supabase.co/rest/v1/";
+  var KEY = "sb_publishable_Fw28dT0ZGRN9mCe3-On57g_ibdcxq9Q";
+  function api(path, body) {
+    var opts = { headers: { apikey: KEY } };
+    if (body) {
+      opts.method = "POST";
+      opts.headers["Content-Type"] = "application/json";
+      opts.headers.Prefer = "return=minimal";
+      opts.body = JSON.stringify(body);
+    }
+    return fetch(API + path, opts).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return body ? null : res.json();
+    });
+  }
+  function slugify(t) {
+    return norm(t).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "recipe";
+  }
+  function lines(v) { return Array.isArray(v) ? v.map(String) : []; }
+
+  // Pick up recipes added or fixed after this file was sent.
+  function refreshRecipes() {
+    api("recipes?select=id,title,contributor,relation,category,tags,ingredients,steps,notes,link").then(function (rows) {
+      if (!Array.isArray(rows) || !rows.length) return;
+      var byId = {}, slugs = {};
+      recipes.forEach(function (r) { byId[r.id] = r; slugs[r.slug] = 1; });
+      rows.forEach(function (row) {
+        if (!row || !row.id || !row.title) return;
+        var tags = (row.tags && row.tags.length) ? row.tags.map(String) : (row.category ? [String(row.category)] : []);
+        var fields = {
+          title: String(row.title), contributor: row.contributor || "", relation: row.relation || "",
+          tags: tags, ingredients: lines(row.ingredients), steps: lines(row.steps),
+          notes: row.notes || "", link: row.link || ""
+        };
+        var r = byId[row.id];
+        if (!r) {
+          var base = slugify(fields.title), sl = base, n = 2;
+          while (slugs[sl]) sl = base + "-" + n++;
+          slugs[sl] = 1;
+          r = { id: row.id, slug: sl };
+          recipes.push(r);
+        }
+        for (var k in fields) r[k] = fields[k];
+        prep(r);
+      });
+      recipes.sort(function (a, b) { return a.title.toLowerCase() < b.title.toLowerCase() ? -1 : a.title.toLowerCase() > b.title.toLowerCase() ? 1 : 0; });
+      fillPeople();
+      render();
+      var m = /^#\/(.+)$/.exec(location.hash);
+      if (m && document.body.classList.contains("reading")) show(decodeURIComponent(m[1]), true);
+      else if (m) route();
+    }).catch(function () { /* offline: the copy inside this file is enough */ });
+  }
+
+  /* ---------- Kitchen talk ---------- */
+  var talkFor = null;
+  function remembered() { try { return localStorage.getItem("recipes.name") || ""; } catch (e) { return ""; } }
+  function remember(n) { try { localStorage.setItem("recipes.name", n); } catch (e) {} }
+  function when(ts) {
+    var d = new Date(ts);
+    return isNaN(d) ? "" : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  }
+  function talkItem(c) {
+    return '<div class="talk-item"><span class="who">' + esc(c.author) + '</span><span class="when">' +
+      esc(when(c.created_at)) + "</span><p>" + esc(c.body) + "</p></div>";
+  }
+  function loadTalk(r) {
+    talkFor = r.id;
+    var list = $("talk-list"), form = $("talk-form");
+    form.querySelector(".msg").textContent = ""; form.querySelector(".msg").className = "msg";
+    if (!form.author.value) form.author.value = remembered();
+    list.innerHTML = '<p class="talk-empty">Loading notes…</p>';
+    api("comments?select=author,body,created_at&hidden=eq.false&order=created_at.asc&recipe_id=eq." + encodeURIComponent(r.id))
+      .then(function (rows) {
+        if (talkFor !== r.id) return;
+        list.innerHTML = rows.length ? rows.map(talkItem).join("") : '<p class="talk-empty">No notes yet. Be the first!</p>';
+      })
+      .catch(function () {
+        if (talkFor !== r.id) return;
+        list.innerHTML = '<p class="talk-empty">Notes from the family show up here when you\'re online.</p>';
+      });
+  }
+  $("talk-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = this, msg = f.querySelector(".msg"), btn = f.querySelector("button");
+    var author = f.author.value.trim(), body = f.body.value.trim(), id = talkFor;
+    function say(t, ok) { msg.textContent = t; msg.className = "msg " + (ok ? "ok" : "err"); }
+    if (!author) { say("Please add your name."); f.author.focus(); return; }
+    if (!body) { say("Please write a note first."); f.body.focus(); return; }
+    if (f.website.value) { f.body.value = ""; say("Posted. Thank you!", true); return; }
+    btn.disabled = true; say("Posting…", true);
+    api("comments", { recipe_id: id, author: author, body: body }).then(function () {
+      remember(author);
+      f.body.value = "";
+      say("Posted. Thank you!", true);
+      if (talkFor !== id) return;
+      var list = $("talk-list"), empty = list.querySelector(".talk-empty");
+      if (empty) list.innerHTML = "";
+      list.insertAdjacentHTML("beforeend", talkItem({ author: author, body: body, created_at: new Date().toISOString() }));
+    }).catch(function () {
+      say("Couldn't post that. Check your internet connection and try again.");
+    }).then(function () { btn.disabled = false; });
+  });
+
+  /* ---------- Add a recipe / send a note ---------- */
+  var dlg = $("share"), sform = $("share-form"), kind = "recipe";
+  function setKind(k) {
+    kind = k;
+    dlg.querySelectorAll("[data-kind]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.kind === k ? "true" : "false"); });
+    dlg.querySelectorAll("[data-for]").forEach(function (d) { d.hidden = d.dataset.for !== k; });
+    $("share-h").textContent = k === "recipe" ? "Add a recipe to the book" : "Send Sabryna a note";
+  }
+  function openShare(k) {
+    setKind(k);
+    sform.hidden = false; dlg.querySelector(".thanks").hidden = true;
+    sform.querySelector(".msg").textContent = "";
+    if (!sform.sender.value) sform.sender.value = remembered();
+    if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+    (sform.sender.value ? (k === "recipe" ? sform.rtitle : sform.message) : sform.sender).focus();
+  }
+  function closeShare() { if (typeof dlg.close === "function") dlg.close(); else dlg.removeAttribute("open"); }
+  document.querySelectorAll("[data-open]").forEach(function (b) {
+    b.addEventListener("click", function () { openShare(this.dataset.open); });
+  });
+  dlg.querySelectorAll("[data-kind]").forEach(function (b) {
+    b.addEventListener("click", function () { setKind(this.dataset.kind); });
+  });
+  dlg.querySelector("[data-close]").addEventListener("click", closeShare);
+  dlg.addEventListener("click", function (e) { if (e.target === dlg) closeShare(); });
+  dlg.querySelector("[data-again]").addEventListener("click", function () { openShare(kind); });
+  sform.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = this, msg = f.querySelector(".msg"), btn = f.querySelector('button[type="submit"]');
+    function say(t, ok) { msg.textContent = t; msg.className = "msg " + (ok ? "ok" : "err"); }
+    var name = f.sender.value.trim(), row;
+    if (!name) { say("Please add your name."); f.sender.focus(); return; }
+    if (kind === "recipe") {
+      var title = f.rtitle.value.trim();
+      if (!title) { say("Please give the recipe a name."); f.rtitle.focus(); return; }
+      if (!f.ingredients.value.trim() && !f.steps.value.trim()) { say("Please add the ingredients or the directions."); f.ingredients.focus(); return; }
+      row = { kind: "recipe", name: name, relation: f.relation.value.trim() || null, title: title,
+        ingredients: f.ingredients.value.trim() || null, steps: f.steps.value.trim() || null, notes: f.notes.value.trim() || null };
+    } else {
+      var text = f.message.value.trim();
+      if (!text) { say("Please write your note first."); f.message.focus(); return; }
+      var first = text.split("\n")[0];
+      row = { kind: "note", name: name, title: first.length > 80 ? first.slice(0, 77) + "…" : first, notes: text };
+    }
+    function done() {
+      remember(name);
+      ["relation", "rtitle", "ingredients", "steps", "notes", "message"].forEach(function (k) { f[k].value = ""; });
+      f.hidden = true; dlg.querySelector(".thanks").hidden = false;
+      dlg.querySelector("[data-again]").focus();
+    }
+    if (f.website.value) { done(); return; }
+    btn.disabled = true; say("Sending…", true);
+    api("recipe_submissions", row).then(done).catch(function () {
+      say("Couldn't send that. Check your internet connection and try again. Nothing you typed was lost.");
+    }).then(function () { btn.disabled = false; });
+  });
+
+  render();
+  route();
+  refreshRecipes();
+})();
+</script>
+</body>
+</html>
