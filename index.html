@@ -225,8 +225,16 @@
     position: absolute; top: 3px; right: 3px; width: 26px; height: 26px; border-radius: 50%;
     border: 0; background: rgba(43,37,32,.75); color: #fff; font-size: 16px; line-height: 26px; padding: 0; cursor: pointer;
   }
+  .form label.consent { flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 400; font-size: 15px; cursor: pointer; }
+  .form label.consent input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
   .photo-pick { position: relative; display: inline-flex; align-items: center; gap: 8px; }
   .photo-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+  .cards-block { margin-top: 28px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+  .cards-block summary { cursor: pointer; padding: 12px 16px; font: 700 1.05rem var(--serif); color: var(--accent); min-height: 44px; }
+  .cards-block summary::marker { color: var(--accent); }
+  .cards-block[open] summary { border-bottom: 1px dashed var(--line); }
+  .cards-block .cards { padding: 14px 16px 4px; }
+  .cards-block .hint { padding: 0 16px 12px; }
   .cards { display: flex; flex-wrap: wrap; gap: 12px; }
   .cards a { display: block; width: min(220px, 100%); border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #fff; box-shadow: 0 2px 8px rgba(60,40,20,.08); }
   .cards img { display: block; width: 100%; height: auto; }
@@ -324,6 +332,7 @@
         <div class="form" style="gap:8px">
           <span style="font-weight:600;font-size:14px">Photos <span class="opt" style="font-weight:400">(have a recipe card? Snap it and skip the typing. Up to 6)</span></span>
           <div class="thumbs" id="share-thumbs"></div>
+          <label id="show-photos-row" class="consent" hidden><input type="checkbox" name="showphotos"> <span>Show my photos in the book, so everyone can see the original card</span></label>
           <div><span class="btn photo-pick">📷 Add photos<input id="share-photos" type="file" accept="image/*" multiple aria-label="Add photos of the recipe"></span></div>
         </div>
         <label>Ingredients <span class="opt">(one per line)</span><textarea name="ingredients" rows="6" maxlength="8000"></textarea></label>
@@ -507,15 +516,15 @@
       }).join("") + "</ol>";
     }
     if (r.notes) html += '<h2>Notes</h2><div class="notes">' + esc(r.notes) + "</div>";
-    var cards = (r.card_photos || []).filter(function (x) { return /^[A-Za-z0-9_\/.-]+$/.test(x) && x.indexOf("..") < 0; });
-    if (cards.length) {
-      html += '<div class="cards-block"><h2>The original card</h2><div class="cards">' + cards.map(function (x, n) {
-        var u = PHOTOS + x;
-        return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Original recipe card for ' + esc(r.title) + (cards.length > 1 ? ", photo " + (n + 1) : "") + '" loading="lazy"></a>';
-      }).join("") + '</div><p class="hint">Tap a photo to see it full size.</p></div>';
-    }
     if (r.link && /^https?:\/\//i.test(r.link)) {
       html += '<h2>Original source</h2><p><a href="' + esc(r.link) + '" target="_blank" rel="noopener noreferrer">' + esc(r.link) + "</a></p>";
+    }
+    var cards = (r.card_photos || []).filter(function (x) { return /^[A-Za-z0-9_\/.-]+$/.test(x) && x.indexOf("..") < 0; });
+    if (cards.length) {
+      html += '<details class="cards-block"><summary>See the original card' + (cards.length > 1 ? " (" + cards.length + " photos)" : "") + '</summary><div class="cards">' + cards.map(function (x, n) {
+        var u = PHOTOS + x;
+        return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Original recipe card for ' + esc(r.title) + (cards.length > 1 ? ", photo " + (n + 1) : "") + '" loading="lazy"></a>';
+      }).join("") + '</div><p class="hint">Tap a photo to see it full size.</p></details>';
     }
     $("detail").innerHTML = html;
 
@@ -691,6 +700,7 @@
     $("share-thumbs").innerHTML = picked.map(function (p, i) {
       return '<div class="thumb"><img src="' + p.url + '" alt="Photo ' + (i + 1) + '"><button type="button" data-rm="' + i + '" aria-label="Remove photo ' + (i + 1) + '">×</button></div>';
     }).join("");
+    $("show-photos-row").hidden = !picked.length;
   }
   function clearPhotos() { picked.forEach(function (p) { URL.revokeObjectURL(p.url); }); picked = []; drawThumbs(); }
   $("share-photos").addEventListener("change", function () {
@@ -778,6 +788,7 @@
     function done() {
       remember(name);
       clearPhotos();
+      f.showphotos.checked = false;
       ["relation", "rtitle", "ingredients", "steps", "notes", "message"].forEach(function (k) { f[k].value = ""; });
       f.hidden = true; dlg.querySelector(".thanks").hidden = false;
       dlg.querySelector("[data-again]").focus();
@@ -787,6 +798,7 @@
     var photos = kind === "recipe" ? uploadAll(say) : Promise.resolve([]);
     photos.then(function (paths) {
       row.photo_paths = paths;
+      if (kind === "recipe") row.show_photos = !!(paths.length && f.showphotos.checked);
       say("Sending…", true);
       return api("recipe_submissions", row);
     }).then(done).catch(function (err) {
