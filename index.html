@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#a8402a">
 <meta name="apple-mobile-web-app-title" content="Recipes">
 <meta property="og:title" content="Family Recipes">
-<meta property="og:description" content="Our family's recipes, all in one place. Merry Christmas!">
+<meta property="og:description" content="Our family's recipes, all in one place.">
 <meta property="og:type" content="website">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" type="image/png" href="icon.png">
@@ -61,7 +61,8 @@
     border-bottom: 1px solid var(--line);
     padding: 12px 0 10px;
   }
-  .searchrow { display: flex; gap: 8px; }
+  .searchrow { display: flex; gap: 8px; margin: 0; }
+  .surpriserow { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 10px; color: var(--muted); font-size: 14px; }
   .search {
     flex: 1; min-width: 0;
     border: 1px solid var(--line); border-radius: 999px;
@@ -259,7 +260,6 @@
 
 <div class="browse">
   <header class="top wrap">
-    <p class="greeting">Merry Christmas!</p>
     <h1>Family Recipes</h1>
     <p class="credit">Recipes gathered by Mallory</p>
     <p id="tagline"></p>
@@ -271,9 +271,13 @@
 
   <div class="controls">
     <div class="wrap">
-      <div class="searchrow">
-        <input id="q" class="search" type="search" placeholder="Search recipes, ingredients, or who made it…" aria-label="Search recipes" autocomplete="off">
-        <button id="surprise" class="btn primary" type="button" title="Open a random recipe from what's showing">Surprise me</button>
+      <form class="searchrow" id="searchform" role="search">
+        <input id="q" class="search" type="search" enterkeyhint="search" placeholder="Recipe, ingredient, or cook…" aria-label="Search recipes" autocomplete="off">
+        <button id="go" class="btn" type="submit">Search</button>
+      </form>
+      <div class="surpriserow">
+        <span>Can't decide?</span>
+        <button id="surprise" class="btn primary" type="button" title="Open a random recipe to try">🎲 Surprise me</button>
       </div>
       <div class="filters">
         <div class="chiprow" id="courses" role="group" aria-label="Filter by course"></div>
@@ -472,8 +476,19 @@
     state.tags.clear(); state.q = ""; state.who = "";
     $("q").value = ""; $("who").value = ""; render();
   });
+  $("searchform").addEventListener("submit", function (e) {
+    e.preventDefault();
+    state.q = $("q").value; render();
+    $("q").blur();   // put the phone keyboard away so the results show
+    $("grid").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  // Surprise me is its own thing: a random recipe to try, from the whole
+  // book. It ignores the search box; course chips and "From" still count,
+  // so "Desserts" + Surprise me gives a random dessert.
   $("surprise").addEventListener("click", function () {
+    var saved = state.q; state.q = "";
     var list = visible();
+    state.q = saved;
     if (!list.length) return;
     location.hash = "#/" + list[Math.floor(Math.random() * list.length)].slug;
   });
