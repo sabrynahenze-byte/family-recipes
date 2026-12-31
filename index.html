@@ -68,6 +68,7 @@
     padding: 12px 18px; font-size: 16px;
     background: var(--card);
   }
+  #awake[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
   .btn {
     border: 1px solid var(--line); background: var(--card);
     border-radius: 999px; padding: 10px 16px; cursor: pointer;
@@ -297,6 +298,7 @@
     <div class="recipe-actions">
       <button id="back" class="btn" type="button">← All recipes</button>
       <button id="print" class="btn" type="button">Print</button>
+      <button id="awake" class="btn" type="button" aria-pressed="false" hidden>☀︎ Keep screen on</button>
     </div>
     <div id="detail"></div>
     <section class="talk" aria-labelledby="talk-h">
@@ -542,8 +544,10 @@
     window.scrollTo(0, 0);
     $("back").focus({ preventScroll: true });
     loadTalk(r);
+    wakeOn();
   }
   function closeRecipe() {
+    wakeOff();
     var was = document.body.classList.contains("reading");
     document.body.classList.remove("reading");
     document.title = "Family Recipes";
@@ -565,6 +569,41 @@
     if (e.key === "Escape" && !document.getElementById("share").open && document.body.classList.contains("reading")) $("back").click();
   });
   window.addEventListener("hashchange", route);
+
+  /* ---------- Keep the screen on while cooking ----------
+     Uses the browser's Screen Wake Lock. It's on by default while a
+     recipe is open, lets go when you leave the recipe, and remembers
+     if you'd rather it stay off. Hidden on browsers that can't do it. */
+  var wakeLock = null;
+  var wakeWanted = (function () { try { return localStorage.getItem("keepAwake") !== "off"; } catch (e) { return true; } })();
+  function wakeButton() {
+    var b = $("awake"), on = !!wakeLock;
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.textContent = on ? "☀︎ Screen stays on" : "☀︎ Keep screen on";
+  }
+  function wakeOn() {
+    if (!("wakeLock" in navigator) || !wakeWanted || wakeLock || document.visibilityState !== "visible") return;
+    if (!document.body.classList.contains("reading")) return;
+    navigator.wakeLock.request("screen").then(function (lock) {
+      wakeLock = lock;
+      lock.addEventListener("release", function () { if (wakeLock === lock) { wakeLock = null; wakeButton(); } });
+      wakeButton();
+    }).catch(function () { wakeLock = null; wakeButton(); });
+  }
+  function wakeOff() {
+    if (wakeLock) { var l = wakeLock; wakeLock = null; l.release().catch(function () {}); }
+    wakeButton();
+  }
+  if ("wakeLock" in navigator) {
+    $("awake").hidden = false;
+    $("awake").addEventListener("click", function () {
+      wakeWanted = !wakeLock;
+      try { localStorage.setItem("keepAwake", wakeWanted ? "on" : "off"); } catch (e) {}
+      if (wakeWanted) wakeOn(); else wakeOff();
+    });
+    // the phone drops the lock when you switch apps; pick it back up when you return
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") wakeOn(); });
+  }
 
   /* ---------- Live connection (works offline without it) ---------- */
   var API = BASE + "rest/v1/";
